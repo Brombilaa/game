@@ -21,6 +21,12 @@ combinar com o visual "PC antigo". Geometria sem alteração.
 | `polyhaven/painted_wooden_chair_02.glb` | Painted Wooden Chair 02 | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_chair_02 |
 | `polyhaven/painted_wooden_table.glb` | Painted Wooden Table | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_table |
 
+## Texturas (Poly Haven, CC0)
+
+| Textura | Autor | Página | Onde |
+|---|---|---|---|
+| Dark Wooden Planks (512 px) | Amal Kumar | https://polyhaven.com/a/dark_wooden_planks | piso de madeira da delegacia (17h e 21h) e da biblioteca, pintado dentro do glb do cenário |
+
 ## Quaternius (quaternius.com)
 
 Nenhum asset ainda.

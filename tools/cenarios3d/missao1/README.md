@@ -113,3 +113,12 @@ e a cor opcional em `glow`). O `cena.html` precisa do `ni_lp.glb` ao lado (está
 móveis do glb e grava em `modelos` do json (tipo, posição, rotação em quaternion, tamanho das mesas). A colisão não muda (`col.js` não usa `exp=1`).
 No jogo, `Cenario3D._modelos` troca cada um por um glb CC0 de `assets/3d/props/polyhaven/`, na escala do móvel do protótipo
 (tabela `MODELOS`). Depois de reexportar, copie para o json do cenário só a chave `modelos` e o `f_<nome>.glb`.
+
+## Piso de madeira do Poly Haven (28/11/2026)
+
+`kit.js` (`pisoMadeira`) usa a textura CC0 `dark_wooden_planks` do Poly Haven (512 px, pasta `tex/` ao lado do kit) nos pisos da delegacia e da biblioteca quando a exportação roda com `PT=A`:
+
+    PT=A node exp.js delegacia dentro 21 delegacia_21h   # idem delegacia 17h e biblioteca
+    node finalizar.mjs exp/<nome>.glb <saida>.glb
+
+Sem `PT`, o piso volta ao desenho por código. A cor média do piso original é mantida; só o desenho das tábuas muda. Créditos em `assets/3d/props/CREDITOS.md`.
