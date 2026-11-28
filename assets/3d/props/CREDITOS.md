@@ -17,6 +17,9 @@ combinar com o visual "PC antigo". Geometria sem alteração.
 | `polyhaven/metal_trash_can.glb` | Metal Trash Can | GurJas Studios | https://polyhaven.com/a/metal_trash_can |
 | `polyhaven/wooden_crate_01.glb` | Wooden Crate 01 | James Ray Cock | https://polyhaven.com/a/wooden_crate_01 |
 | `polyhaven/wooden_crate_02.glb` | Wooden Crate 02 | James Ray Cock, Jurita Burger | https://polyhaven.com/a/wooden_crate_02 |
+| `polyhaven/metal_office_desk.glb` | Metal Office Desk | Ulan Cabanilla | https://polyhaven.com/a/metal_office_desk |
+| `polyhaven/painted_wooden_chair_02.glb` | Painted Wooden Chair 02 | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_chair_02 |
+| `polyhaven/painted_wooden_table.glb` | Painted Wooden Table | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_table |
 
 ## Quaternius (quaternius.com)
 
@@ -24,4 +27,5 @@ Nenhum asset ainda.
 
 ## Onde os props são usados
 
-Lista por cenário em `assets/3d/missao1/<id>.props.json` (carregada por `Cenario3D._props_extras`).
+Props soltos: lista por cenário em `assets/3d/missao1/<id>.props.json` (`Cenario3D._props_extras`).
+Cadeiras e mesas (`painted_wooden_chair_02`, `metal_office_desk`, `painted_wooden_table`): trocam os móveis de caixas do protótipo na delegacia, biblioteca e necrotério. O campo `modelos` do json do cenário (gerado pelo exportador, `tools/cenarios3d/missao1/README.md`) diz onde ficam; `Cenario3D._modelos` coloca, escala e esquenta o tom.

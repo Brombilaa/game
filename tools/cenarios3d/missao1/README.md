@@ -106,3 +106,10 @@ e a cor opcional em `glow`). O `cena.html` precisa do `ni_lp.glb` ao lado (está
   alfa^0,7 (`sobreposto.gdshader`); a névoa de distância lê a tela e mistura em linear (`neblina_exata.gdshader`).
 - glTF BLEND chega como ALPHA_DEPTH_PRE_PASS: trocar para ALPHA (no protótipo os decalques não escrevem profundidade).
 - Diferença média da imagem final contra o protótipo: delegacia 17h 4,0; 21h 5,2; subsolo 2,3; biblioteca 3,6; fazenda 4,7.
+
+### Cadeiras e mesas do Poly Haven (28/11/2026)
+
+`props.js` marca `cadeira`, `mesa` e `mesaLonga` como `userData.modelo` quando a cena abre com `exp=1`; `exportar.js` tira esses
+móveis do glb e grava em `modelos` do json (tipo, posição, rotação em quaternion, tamanho das mesas). A colisão não muda (`col.js` não usa `exp=1`).
+No jogo, `Cenario3D._modelos` troca cada um por um glb CC0 de `assets/3d/props/polyhaven/`, na escala do móvel do protótipo
+(tabela `MODELOS`). Depois de reexportar, copie para o json do cenário só a chave `modelos` e o `f_<nome>.glb`.

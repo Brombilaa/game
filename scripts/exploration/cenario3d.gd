@@ -57,6 +57,7 @@ func _ready() -> void:
 	mundo.add_child(raiz)
 	_ambiente()
 	_cenario()
+	_modelos()
 	_props_extras()
 	_luzes()
 	_camera()
@@ -220,6 +221,62 @@ func _cenario() -> void:
 		mi.quaternion = Quaternion(r[0], r[1], r[2], r[3])
 		mi.position = Vector3(p[0], p[1], p[2])
 		_registrar(str(sdic.get("estado", "")), mi)
+
+
+# Cadeiras e mesas CC0 do Poly Haven no lugar dos móveis de caixas do protótipo. O exportador (tools/cenarios3d/missao1)
+# tira o móvel antigo do glb e grava em `modelos` do json o tipo, a posição, a rotação (quaternion) e, nas mesas, o
+# tamanho; a colisão não muda porque o mapa foi cortado dos móveis antigos, que ocupam a mesma área.
+# Cadeira: escala uniforme até a altura do protótipo. Mesa: encaixa no tamanho e na altura do tampo do protótipo.
+const MODELOS := {
+	"cadeira": {"glb": "polyhaven/painted_wooden_chair_02", "altura": 1.17, "tom": Color(0.95, 0.7, 0.5)},
+	"mesa": {"glb": "polyhaven/metal_office_desk", "topo": 0.93, "tom": Color(0.9, 0.9, 0.95)},
+	"mesa_longa": {"glb": "polyhaven/painted_wooden_table", "topo": 0.92, "tom": Color(1.0, 0.75, 0.52)},
+}
+
+
+func _modelos() -> void:
+	for m in info.get("modelos", []):
+		var cfg: Dictionary = MODELOS.get(str(m["tipo"]), {})
+		if cfg.is_empty():
+			continue
+		var ps := load("res://assets/3d/props/" + str(cfg["glb"]) + ".glb") as PackedScene
+		if ps == null:
+			push_warning("modelo sem glb: " + str(cfg["glb"]))
+			continue
+		var pivo := Node3D.new()
+		pivo.name = "modelo_" + str(m["tipo"])
+		raiz.add_child(pivo)
+		var q: Array = m["rot"]
+		var p: Array = m["pos"]
+		pivo.quaternion = Quaternion(q[0], q[1], q[2], q[3])
+		pivo.position = Vector3(p[0], p[1], p[2])
+		var n: Node3D = ps.instantiate()
+		pivo.add_child(n)
+		var bb := AABB()
+		var primeiro := true
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var a: AABB = n.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			bb = a if primeiro else bb.merge(a)
+			primeiro = false
+		var esc := Vector3.ONE
+		if cfg.has("altura"):
+			esc = Vector3.ONE * (float(cfg["altura"]) / maxf(bb.size.y, 0.01))
+		else:
+			var tam: Array = m["tam"]
+			esc = Vector3(float(tam[0]) / maxf(bb.size.x, 0.01), float(cfg["topo"]) / maxf(bb.size.y, 0.01), float(tam[1]) / maxf(bb.size.z, 0.01))
+		n.scale = esc
+		var c := bb.get_center()
+		n.position = Vector3(-c.x * esc.x, -bb.position.y * esc.y, -c.z * esc.z)
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var mesh := mi as MeshInstance3D
+			for i in mesh.mesh.get_surface_count():
+				var mat := mesh.get_active_material(i)
+				if mat is BaseMaterial3D:
+					var novo := _material(mat as BaseMaterial3D, PackedStringArray())
+					if cfg.has("tom") and novo is BaseMaterial3D:  # esquenta a tinta clara do modelo para a madeira escura do cenário
+						(novo as BaseMaterial3D).albedo_color = (novo as BaseMaterial3D).albedo_color * (cfg["tom"] as Color)
+					mesh.set_surface_override_material(i, novo)
+		_registrar(str(m.get("estado", "")), pivo)
 
 
 # Props CC0 (Poly Haven, Quaternius) colocados por cima do cenário assado. Lista em `<id>.props.json` ao lado do glb:
