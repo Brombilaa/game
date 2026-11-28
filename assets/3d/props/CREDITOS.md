@@ -1,0 +1,27 @@
+# Créditos dos assets de terceiros (props 3D)
+
+Todos os assets desta pasta são **CC0 1.0** (domínio público): uso comercial e modificação liberados, crédito não é
+obrigatório, mas fica registrado aqui. Licença do Poly Haven conferida em https://polyhaven.com/license
+(28/11/2026): "all assets are CC0". Antes de adicionar qualquer asset novo, conferir a licença na página dele e
+registrar aqui (fonte, autor, link). Nada de CC-BY, "uso pessoal" ou licença de loja sem decisão do Léo.
+
+Conversão feita por nós: glTF 1k do Poly Haven -> GLB com texturas reduzidas a 512 px (`gltf-transform resize` + `prune`), para
+combinar com o visual "PC antigo". Geometria sem alteração.
+
+## Poly Haven (polyhaven.com)
+
+| Arquivo | Nome | Autor | Página |
+|---|---|---|---|
+| `polyhaven/Barrel_01.glb` | Barrel_01 | Jorge Camacho | https://polyhaven.com/a/Barrel_01 |
+| `polyhaven/cardboard_box_01.glb` | Cardboard Box 01 | Rahul Chaudhary | https://polyhaven.com/a/cardboard_box_01 |
+| `polyhaven/metal_trash_can.glb` | Metal Trash Can | GurJas Studios | https://polyhaven.com/a/metal_trash_can |
+| `polyhaven/wooden_crate_01.glb` | Wooden Crate 01 | James Ray Cock | https://polyhaven.com/a/wooden_crate_01 |
+| `polyhaven/wooden_crate_02.glb` | Wooden Crate 02 | James Ray Cock, Jurita Burger | https://polyhaven.com/a/wooden_crate_02 |
+
+## Quaternius (quaternius.com)
+
+Nenhum asset ainda.
+
+## Onde os props são usados
+
+Lista por cenário em `assets/3d/missao1/<id>.props.json` (carregada por `Cenario3D._props_extras`).

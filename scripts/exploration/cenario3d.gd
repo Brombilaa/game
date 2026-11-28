@@ -57,6 +57,7 @@ func _ready() -> void:
 	mundo.add_child(raiz)
 	_ambiente()
 	_cenario()
+	_props_extras()
 	_luzes()
 	_camera()
 	_oclusao()
@@ -219,6 +220,35 @@ func _cenario() -> void:
 		mi.quaternion = Quaternion(r[0], r[1], r[2], r[3])
 		mi.position = Vector3(p[0], p[1], p[2])
 		_registrar(str(sdic.get("estado", "")), mi)
+
+
+# Props CC0 (Poly Haven, Quaternius) colocados por cima do cenário assado. Lista em `<id>.props.json` ao lado do glb:
+# [{"glb": "polyhaven/barrel_01", "pos": [x, y, z], "rot": graus em Y, "esc": 1.0, "estado": ""}], na mesma
+# coordenada do cenário. Só decoração: não entra no mapa de colisão, então vai fora do limite do lugar ou sobre móveis.
+# Os créditos de cada um estão em CREDITOS.md (assets/3d/props/).
+func _props_extras() -> void:
+	var arq := PASTA + id + ".props.json"
+	if not FileAccess.file_exists(arq):
+		return
+	for p in JSON.parse_string(FileAccess.get_file_as_string(arq)):
+		var ps := load("res://assets/3d/props/" + str(p["glb"]) + ".glb") as PackedScene
+		if ps == null:
+			push_warning("prop sem glb: " + str(p["glb"]))
+			continue
+		var n: Node3D = ps.instantiate()
+		n.name = "prop_" + str(p["glb"]).get_file()
+		raiz.add_child(n)
+		var q: Array = p["pos"]
+		n.position = Vector3(q[0], q[1], q[2])
+		n.rotation_degrees.y = float(p.get("rot", 0.0))
+		n.scale = Vector3.ONE * float(p.get("esc", 1.0))
+		for m in n.find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			for i in mi.mesh.get_surface_count():
+				var mat := mi.get_active_material(i)
+				if mat is BaseMaterial3D:
+					mi.set_surface_override_material(i, _material(mat as BaseMaterial3D, PackedStringArray()))
+		_registrar(str(p.get("estado", "")), n)
 
 
 # Materiais: sem brilho especular (o protótipo usa Lambert); as marcas no nome (k12__add_unlit...) dizem o resto.
