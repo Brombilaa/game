@@ -332,6 +332,7 @@ func pose(anim: String, fase: float, continua := false) -> void:
 	arvore.advance(0.0)
 	if refino >= 1:
 		_extras(anim, fase, dt)
+	_espada_estocada(anim == "punch")
 
 
 # --- Refinamento por cima da animação (refino >= 1) ---------------------------------------------------------------
@@ -535,13 +536,9 @@ func _armar(metro: float) -> void:
 		[Vector3(0.055, 0.12, 0.4), Vector3(0.01, 0.03, -0.15), madeira],  # coronha
 	], MODELO_ESCOPETA, DESLOCA_ESCOPETA)
 	if MODELOS.get(_pasta, {}).get("espada", false):
-		# Empunhadura de espada: a lâmina sai do lado do polegar (o "topo" da pegada de pistola) e o gume aponta para
-		# onde o cano apontaria. A palma é a mesma da pistola, levada para os eixos da espada.
-		var bp := Basis(TOPO_PISTOLA.cross(CANO_PISTOLA.normalized()).normalized(), Vector3.ZERO, CANO_PISTOLA.normalized())
-		bp.y = bp.z.cross(bp.x)
-		var be := Basis(CANO_PISTOLA.cross(TOPO_PISTOLA.normalized()).normalized(), Vector3.ZERO, TOPO_PISTOLA.normalized())
-		be.y = be.z.cross(be.x)
-		espada = _arma(mao, TOPO_PISTOLA, CANO_PISTOLA, metro, [], MODELO_ESPADA, be.inverse() * (bp * DESLOCA_PISTOLA) + DESLOCA_ESPADA)
+		espada = _arma(mao, EIXO_ESPADA, Vector3.UP, metro, [], MODELO_ESPADA)
+		_metro = metro
+		_pegar_espada()
 		com_espada = true
 
 
@@ -552,7 +549,44 @@ const MODELO_ESCOPETA := "res://assets/3d/armas/escopeta_quaternius.glb"
 const DESLOCA_PISTOLA := Vector3(0.01, 0.035, 0.06)
 const DESLOCA_ESCOPETA := Vector3(0.01, 0.05, 0.08)
 const MODELO_ESPADA := "res://assets/3d/armas/espada.glb"
-const DESLOCA_ESPADA := Vector3.ZERO  # ajuste fino da espada na palma (eixos da espada: z = lâmina)
+# Pegada da espada medida nos ossos da mão do Miguel (Léo, 29/11: "ajusta 1:1, sem atravessar"). No espaço do osso da
+# mão (metros): +y vai do pulso aos nós dos dedos e +x é a palma, para onde os dedos fecham. O indicador fechado
+# contorna um vão em PUNHO_ESPADA; o cabo atravessa esse vão perpendicular ao plano em que o dedo dobra (EIXO_ESPADA),
+# a lâmina sai do lado do polegar e o gume segue o antebraço. A guarda encosta no indicador.
+const EIXO_ESPADA := Vector3(0.6, 0.0, -0.8)
+const PUNHO_ESPADA := Vector3(0.017, 0.095, 0.044)
+const PUNHO_NA_ESPADA := 0.025  # onde o centro do punho fica no cabo (z da espada; a guarda está em ~0,09)
+# Na estocada (golpe "punch") o soco cruza o corpo e o punho vem de polegar para cima: a lâmina apontaria para o teto.
+# Nela o pulso gira e a lâmina vai reta para a frente do personagem (para o alvo), com o centro do punho parado.
+var _metro := 1.0
+var _espada_golpe := false
+var _osso_mao := -1
+
+
+func _pegar_espada(eixo := EIXO_ESPADA, gume := Vector3.UP) -> void:
+	if espada == null:
+		return
+	eixo = eixo.normalized()
+	var x := gume.cross(eixo).normalized()
+	var b := Basis(x, eixo.cross(x), eixo)
+	espada.transform = Transform3D(b.scaled(Vector3.ONE * _metro), Vector3.ZERO)
+	if espada.get_child_count() > 0:
+		(espada.get_child(0) as Node3D).position = b.inverse() * PUNHO_ESPADA - Vector3(0, 0, PUNHO_NA_ESPADA)
+
+
+func _espada_estocada(golpe: bool) -> void:
+	if espada == null or not espada.visible:
+		return
+	if not golpe:
+		if _espada_golpe:
+			_espada_golpe = false
+			_pegar_espada()
+		return
+	_espada_golpe = true
+	if _osso_mao < 0:
+		_osso_mao = esqueleto.find_bone("mixamorig_RightHand")
+	var hb := (esqueleto.global_transform * esqueleto.get_bone_global_pose(_osso_mao)).basis.orthonormalized().inverse()
+	_pegar_espada(hb * global_transform.basis.z.normalized(), hb * Vector3.UP)
 
 
 func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array, modelo_arma := "", desloca := Vector3.ZERO) -> Node3D:
