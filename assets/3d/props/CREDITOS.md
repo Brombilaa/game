@@ -20,6 +20,8 @@ combinar com o visual "PC antigo". Geometria sem alteração.
 | `polyhaven/metal_office_desk.glb` | Metal Office Desk | Ulan Cabanilla | https://polyhaven.com/a/metal_office_desk |
 | `polyhaven/painted_wooden_chair_02.glb` | Painted Wooden Chair 02 | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_chair_02 |
 | `polyhaven/painted_wooden_table.glb` | Painted Wooden Table | Kirill Sannikov | https://polyhaven.com/a/painted_wooden_table |
+| `polyhaven/Lantern_01.glb` | Lantern 01 | Rajil Jose Macatangay | https://polyhaven.com/a/Lantern_01 |
+| `polyhaven/wall_clock.glb` | Wall Clock | PierreB3D | https://polyhaven.com/a/wall_clock |
 
 ## Texturas (Poly Haven, CC0)
 
@@ -35,3 +37,4 @@ Nenhum asset ainda.
 
 Props soltos: lista por cenário em `assets/3d/missao1/<id>.props.json` (`Cenario3D._props_extras`).
 Cadeiras e mesas (`painted_wooden_chair_02`, `metal_office_desk`, `painted_wooden_table`): trocam os móveis de caixas do protótipo na delegacia, biblioteca e necrotério. O campo `modelos` do json do cenário (gerado pelo exportador, `tools/cenarios3d/missao1/README.md`) diz onde ficam; `Cenario3D._modelos` coloca, escala e esquenta o tom.
+Lampiões (`Lantern_01`) e relógio de parede (`wall_clock`): trocam o lampião e o relógio de caixas da delegacia e o relógio do necrotério, pelo mesmo mecanismo (`modelos`).
