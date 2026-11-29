@@ -534,8 +534,8 @@ func _armar(metro: float) -> void:
 
 # Modelos 3D das armas (estilo PC antigo, Léo 15/11): metros, origem na empunhadura, cano para +Z. `desloca` leva a empunhadura
 # do modelo para a palma da mão do esqueleto (onde ficavam as caixas). Sem o arquivo, volta para as caixas.
-const MODELO_PISTOLA := "res://assets/3d/armas/pistola.glb"
-const MODELO_ESCOPETA := "res://assets/3d/armas/escopeta.glb"
+const MODELO_PISTOLA := "res://assets/3d/armas/pistola_quaternius.glb"
+const MODELO_ESCOPETA := "res://assets/3d/armas/escopeta_quaternius.glb"
 const DESLOCA_PISTOLA := Vector3(0.01, 0.035, 0.06)
 const DESLOCA_ESCOPETA := Vector3(0.01, 0.05, 0.08)
 

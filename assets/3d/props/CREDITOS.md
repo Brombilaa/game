@@ -43,3 +43,7 @@ Props soltos: lista por cenário em `assets/3d/missao1/<id>.props.json` (`Cenari
 Cadeiras e mesas (`painted_wooden_chair_02`, `metal_office_desk`, `painted_wooden_table`): trocam os móveis de caixas do protótipo na delegacia, biblioteca e necrotério. O campo `modelos` do json do cenário (gerado pelo exportador, `tools/cenarios3d/missao1/README.md`) diz onde ficam; `Cenario3D._modelos` coloca, escala e esquenta o tom.
 Lampiões (`Lantern_01`) e relógio de parede (`wall_clock`): trocam o lampião e o relógio de caixas da delegacia e o relógio do necrotério, pelo mesmo mecanismo (`modelos`).
 Bancos (`quaternius/Bench`): trocam os bancos de caixas da delegacia, do necrotério e da rua; em banco comprido o modelo se repete lado a lado (`unidades`).
+
+## Armas (Quaternius, CC0)
+
+Pacote 50 Lowpoly Guns (License.txt: CC0). Autor: Quaternius, https://quaternius.itch.io/50-lowpoly-guns. Escolhidas pelo Léo (opção B): `armas/pistola_quaternius.glb` (Pistol_1) e `armas/escopeta_quaternius.glb` (Shotgun_3), escaladas e orientadas (cano em +Z, origem na empunhadura) para encaixar na mão do Fernando (`agente3d.gd`). As armas antigas (`pistola.glb`, `escopeta.glb`) ficam no repositório como reserva.
