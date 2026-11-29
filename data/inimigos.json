@@ -13,6 +13,7 @@
       "faca_cultista"
     ],
     "comportamento": "cerca",
+    "elemento": null,
     "resistencias": [],
     "fraquezas": [],
     "chefe": false,
@@ -49,10 +50,9 @@
       "tiro_atirador"
     ],
     "comportamento": "atirador",
+    "elemento": null,
     "resistencias": [],
-    "fraquezas": [
-      "corpo_a_corpo"
-    ],
+    "fraquezas": [],
     "chefe": false,
     "fases": [],
     "drops": [
@@ -97,12 +97,9 @@
       "garra_criatura"
     ],
     "comportamento": "cerca",
-    "resistencias": [
-      "balistico"
-    ],
-    "fraquezas": [
-      "ritual"
-    ],
+    "elemento": "sangue",
+    "resistencias": [],
+    "fraquezas": [],
     "chefe": false,
     "fases": [],
     "drops": [
@@ -137,6 +134,7 @@
       "tiro_atirador"
     ],
     "comportamento": "atirador",
+    "elemento": null,
     "resistencias": [],
     "fraquezas": [],
     "chefe": true,
@@ -170,14 +168,14 @@
       "espinhos_dama"
     ],
     "comportamento": "cerca",
+    "elemento": "sangue",
     "resistencias": [
-      "atordoado",
-      "corpo_a_corpo"
+      "atordoado"
     ],
     "fraquezas": [],
     "chefe": true,
     "fases": [],
     "drops": [],
-    "_comment": "Léo (20/11): 100 PV, pancada de tentáculo e disparar espinhos; as 7 flores, os corpos e as habilidades ficam em data/dama_sangue.json (ChefeDama). Defesa 10%, dano e PA provisórios do Claude. Resistência a corpo a corpo = as 'Resistências a Dano 5' do roteiro: some quando a flor Vermelha murcha (Léo, 26/11)."
+    "_comment": "Léo (20/11): 100 PV, pancada de tentáculo e disparar espinhos; as 7 flores, os corpos e as habilidades ficam em data/dama_sangue.json (ChefeDama). Defesa 10%, dano e PA provisórios do Claude. Elemento Sangue (Léo, 29/11): fraca a Morte e resiste a Conhecimento; a resistência (as 'Resistências a Dano 5' do roteiro) some quando a flor Vermelha murcha (Léo, 26/11). Armas comuns são sempre neutras (Léo, 29/11)."
   }
 ]

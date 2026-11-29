@@ -168,8 +168,8 @@ func cast(caster: Combatant, id: String, target: Combatant = null, walls: Array[
 		"dano":
 			var dmg := rng.randi_range(int(r["dano"][0]), int(r["dano"][1])) + int_bonus(caster)
 			dmg = _boost(float(dmg), out.prepared)
-			out.tipo_dano = Fraquezas.RITUAL
-			out.afinidade = Fraquezas.afinidade(cfg.game_data, target.kind, Fraquezas.RITUAL)  # fraqueza/resistência (provisório)
+			out.tipo_dano = element(id)  # o elemento do ritual decide a afinidade (ciclo de Léo, 29/11)
+			out.afinidade = Fraquezas.afinidade(cfg.game_data, target.kind, out.tipo_dano)  # fraqueza/resistência (provisório)
 			if not target.fere(Fraquezas.RITUAL, id):
 				out.sem_efeito = true  # flor da Dama que pede outra mecânica
 				return out

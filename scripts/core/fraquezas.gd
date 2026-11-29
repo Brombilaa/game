@@ -1,8 +1,10 @@
 class_name Fraquezas
 extends RefCounted
 # Fraquezas e resistências dos inimigos (sugestão 6 da segunda leva, aprovada pelo Léo em 16/11/2026).
-# O que cada inimigo tem fica em inimigos.json ('fraquezas' e 'resistencias', por tipo de dano); multiplicadores,
-# nomes dos tipos e como o grupo descobre cada uma ficam em data/fraquezas.json. Valores provisórios do Claude.
+# Ciclo de elementos (Léo, 29/11): cada inimigo pode ter um 'elemento' em inimigos.json; o ciclo (Sangue, Morte, Energia,
+# Conhecimento) e os multiplicadores ficam em data/fraquezas.json. Só rituais têm elemento: armas comuns, tiro e fogo são
+# sempre neutros. As listas 'fraquezas' e 'resistencias' do inimigo ainda valem para o que fica fora do ciclo (ex.: atordoado).
+# Como o grupo descobre cada afinidade também fica em data/fraquezas.json. Valores provisórios do Claude.
 # A descoberta é uma entrada comum do diário (lugar "INIMIGOS"), então vai no save junto com ele.
 # Sem nós de tela, para testar em modo headless.
 
@@ -34,6 +36,13 @@ static func afinidade(game_data: GameData, kind: String, tipo: String) -> String
 	if kind == "" or tipo == "" or game_data == null:
 		return ""
 	var e := game_data.get_entry("inimigos", kind)
+	var elem := str(e.get("elemento", "") if e.get("elemento") != null else "")
+	if elem != "":
+		var ciclo: Dictionary = (dados().get("ciclo", {}) as Dictionary).get(elem, {})
+		if str(ciclo.get("fraco_a", "")) == tipo:
+			return "fraqueza"
+		if str(ciclo.get("resiste_a", "")) == tipo:
+			return "resistencia"
 	if (e.get("fraquezas", []) as Array).has(tipo):
 		return "fraqueza"
 	if (e.get("resistencias", []) as Array).has(tipo):

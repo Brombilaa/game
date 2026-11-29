@@ -125,6 +125,7 @@ const FIELDS := {
 		"defesa": PERCENT,  # redução percentual do dano recebido
 		"ataques": {"t": "lista", "nulo": false, "ref": "armas"},
 		"comportamento": {"t": "texto", "nulo": true},
+		"elemento": {"t": "texto", "nulo": true, "valores": ELEMENTOS},  # elemento do inimigo (ciclo em fraquezas.json); null = sem elemento, só neutro (Léo, 29/11)
 		"resistencias": {"t": "lista", "nulo": false},
 		"fraquezas": {"t": "lista", "nulo": false},
 		"chefe": {"t": "bool", "nulo": false},
