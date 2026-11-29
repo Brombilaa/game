@@ -569,6 +569,8 @@ const MAO_MIGUEL := 0.0915  # do pulso ao nó do indicador no Miguel (m); as out
 const PUNHO_NA_ESPADA := Vector3(0, 0, 0.025)  # onde o centro do punho fica no cabo (a guarda está em ~0,09)
 const EMPUNHADURA_PISTOLA := Vector3(0, -0.035, -0.035)  # meio do cabo da pistola_quaternius (m)
 const EMPUNHADURA_ESCOPETA := Vector3(0, 0.01, -0.22)  # pescoço da coronha da escopeta_quaternius, atrás do gatilho
+const SOLEIRA_ESCOPETA := Vector3(0, 0.0, -0.39)  # meio da soleira da coronha (ponta de trás)
+const OMBRO_FRENTE := 0.07  # a coronha apoia na frente da articulação do ombro (m)
 const BOCA_PISTOLA := Vector3(0, 0.05, 0.17)
 const BOCA_ESCOPETA := Vector3(0, 0.05, 0.34)
 # Na estocada (golpe "punch") o soco cruza o corpo e o punho vem de polegar para cima: a lâmina apontaria para o teto.
@@ -577,6 +579,7 @@ var _metro := 1.0
 var _punho := PUNHO_MIGUEL
 var _espada_golpe := false
 var _osso_mao := -1
+var _osso_ombro := -1
 
 
 # Prende `arma` à mão com o cano/lâmina em `frente` e o topo para `topo` (espaço da mão), pondo o ponto `pega` da arma
@@ -621,10 +624,28 @@ func _ajustar_armas(golpe: bool) -> void:
 		_espada_golpe = true
 		_pegar_espada(frente, hb * Vector3.UP)
 	for f in fogo:
+		var dir := frente
+		var ombro := Vector3.INF
+		if f[0] == espingarda:
+			# coronha no ombro: o cano sai do ombro e passa pelo punho
+			ombro = _ombro_na_mao(frente)
+			dir = (_punho - ombro).normalized()
 		# topo do lado do polegar, sem deixar de ser perpendicular ao cano
 		var topo := EIXO_PUNHO.normalized()
-		topo = (topo - frente.normalized() * topo.dot(frente.normalized())).normalized()
-		_segurar(f[0], frente, topo, f[1])
+		topo = (topo - dir * topo.dot(dir)).normalized()
+		_segurar(f[0], dir, topo, f[1])
+		if ombro != Vector3.INF and f[0].get_child_count() > 0:
+			var b := (f[0] as Node3D).transform.basis.orthonormalized()
+			(f[0].get_child(0) as Node3D).position = b.inverse() * ombro - SOLEIRA_ESCOPETA
+
+
+# Ponto onde a coronha apoia (frente do ombro direito), no espaço da mão, em metros.
+func _ombro_na_mao(frente: Vector3) -> Vector3:
+	if _osso_ombro < 0:
+		_osso_ombro = esqueleto.find_bone("mixamorig_RightArm")
+	var m := esqueleto.get_bone_global_pose(_osso_mao)
+	var o := m.affine_inverse() * esqueleto.get_bone_global_pose(_osso_ombro).origin / _metro
+	return o + frente.normalized() * OMBRO_FRENTE
 
 
 func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array, modelo_arma := "", desloca := Vector3.ZERO) -> Node3D:
