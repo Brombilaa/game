@@ -231,6 +231,7 @@ const MODELOS := {
 	"cadeira": {"glb": "polyhaven/painted_wooden_chair_02", "altura": 1.17, "tom": Color(0.95, 0.7, 0.5)},
 	"mesa": {"glb": "polyhaven/metal_office_desk", "topo": 0.93, "tom": Color(0.9, 0.9, 0.95)},
 	"mesa_longa": {"glb": "polyhaven/painted_wooden_table", "topo": 0.92, "tom": Color(1.0, 0.75, 0.52)},
+	"banco": {"glb": "quaternius/Bench", "topo": 0.53, "unidades": true},
 	"lampiao": {"glb": "polyhaven/Lantern_01", "altura": 0.33},
 	# relógio de parede: `diametro` do mostrador; o centro fica `dy` abaixo do ponto e as costas encostam na parede (z = 0)
 	"relogio": {"glb": "polyhaven/wall_clock", "diametro": 0.6, "dy": -0.31, "tom": Color(0.95, 0.9, 0.82)},
@@ -268,13 +269,24 @@ func _modelos() -> void:
 			esc = Vector3.ONE * (float(cfg["diametro"]) / maxf(maxf(bb.size.x, bb.size.y), 0.01))
 		else:
 			var tam: Array = m["tam"]
-			esc = Vector3(float(tam[0]) / maxf(bb.size.x, 0.01), float(cfg["topo"]) / maxf(bb.size.y, 0.01), float(tam[1]) / maxf(bb.size.z, 0.01))
+			var larg := float(tam[0])
+			var copias := 1
+			if cfg.get("unidades", false):  # peça comprida (banco): várias unidades lado a lado, cada uma com a proporção do modelo
+				copias = maxi(1, roundi(larg / (bb.size.x * float(cfg["topo"]) / maxf(bb.size.y, 0.01))))
+			esc = Vector3(larg / copias / maxf(bb.size.x, 0.01), float(cfg["topo"]) / maxf(bb.size.y, 0.01), float(tam[1]) / maxf(bb.size.z, 0.01))
+			for k in range(1, copias):
+				var d := n.duplicate() as Node3D
+				pivo.add_child(d)
+				d.scale = esc
+				d.position = Vector3(-larg / 2.0 + (k + 0.5) * larg / copias - bb.get_center().x * esc.x, -bb.position.y * esc.y, -bb.get_center().z * esc.z)
+			if copias > 1:
+				n.position.x = -larg / 2.0 + 0.5 * larg / copias
 		n.scale = esc
 		var c := bb.get_center()
-		n.position = Vector3(-c.x * esc.x, -bb.position.y * esc.y, -c.z * esc.z)
+		n.position = Vector3(n.position.x - c.x * esc.x, -bb.position.y * esc.y, -c.z * esc.z)
 		if cfg.has("diametro"):  # peça de parede: centro no ponto, costas em z = 0
 			n.position = Vector3(-c.x * esc.x, float(cfg["dy"]) - c.y * esc.y, -bb.position.z * esc.z)
-		for mi in n.find_children("*", "MeshInstance3D", true, false):
+		for mi in pivo.find_children("*", "MeshInstance3D", true, false):
 			var mesh := mi as MeshInstance3D
 			for i in mesh.mesh.get_surface_count():
 				var mat := mesh.get_active_material(i)

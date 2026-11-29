@@ -29,12 +29,17 @@ combinar com o visual "PC antigo". Geometria sem alteração.
 |---|---|---|---|
 | Dark Wooden Planks (512 px) | Amal Kumar | https://polyhaven.com/a/dark_wooden_planks | piso de madeira da delegacia (17h e 21h) e da biblioteca, pintado dentro do glb do cenário |
 
-## Quaternius (quaternius.com)
+## Quaternius (quaternius.com), CC0
 
-Nenhum asset ainda.
+Pacote Fantasy Props MegaKit (versão Standard, License_Standard.txt: CC0 1.0). Autor: Quaternius.
+
+| Arquivo | Nome | Pacote |
+|---|---|---|
+| `quaternius/Bench.glb` | Bench | Fantasy Props MegaKit, https://quaternius.itch.io/fantasy-props-megakit |
 
 ## Onde os props são usados
 
 Props soltos: lista por cenário em `assets/3d/missao1/<id>.props.json` (`Cenario3D._props_extras`).
 Cadeiras e mesas (`painted_wooden_chair_02`, `metal_office_desk`, `painted_wooden_table`): trocam os móveis de caixas do protótipo na delegacia, biblioteca e necrotério. O campo `modelos` do json do cenário (gerado pelo exportador, `tools/cenarios3d/missao1/README.md`) diz onde ficam; `Cenario3D._modelos` coloca, escala e esquenta o tom.
 Lampiões (`Lantern_01`) e relógio de parede (`wall_clock`): trocam o lampião e o relógio de caixas da delegacia e o relógio do necrotério, pelo mesmo mecanismo (`modelos`).
+Bancos (`quaternius/Bench`): trocam os bancos de caixas da delegacia, do necrotério e da rua; em banco comprido o modelo se repete lado a lado (`unidades`).

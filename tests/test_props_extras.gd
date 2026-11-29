@@ -37,9 +37,10 @@ func _init() -> void:
 	for g in usados:
 		_check(creditos.contains("`%s.glb`" % g), "%s tem crédito em CREDITOS.md" % g)
 	# Nenhum glb solto sem uso nem crédito.
-	for arq in DirAccess.get_files_at("res://assets/3d/props/polyhaven/"):
-		if arq.ends_with(".glb"):
-			_check(usados.has("polyhaven/" + arq.get_basename()), "%s é usado por algum cenário" % arq)
+	for pasta in ["polyhaven", "quaternius"]:
+		for arq in DirAccess.get_files_at("res://assets/3d/props/" + pasta + "/"):
+			if arq.ends_with(".glb"):
+				_check(usados.has(pasta + "/" + arq.get_basename()), "%s/%s é usado por algum cenário" % [pasta, arq])
 	print("Falhas: %d" % failures if failures > 0 else "OK: props extras")
 	quit(1 if failures > 0 else 0)
 
