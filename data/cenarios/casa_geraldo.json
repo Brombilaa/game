@@ -3562,7 +3562,13 @@
      "intimidacao"
     ],
     "dt": 15,
-    "cena_falha": "geraldo_1977_pouco"
+    "cena_falha": "geraldo_1977_pouco",
+    "bonus_se": [
+     {
+      "pista": "mapa_antigo",
+      "rotulo": "Você leu o recorte de 1977"
+     }
+    ]
    }
   },
   {

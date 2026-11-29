@@ -18,6 +18,7 @@ func _run() -> void:
 	_classes()
 	await _no_jogo()
 	await _testes_novos()
+	_bonus_pistas()
 	print("Falhas: %d" % failures if failures > 0 else "OK: test_testes_pericia")
 	quit(1 if failures > 0 else 0)
 
@@ -256,6 +257,24 @@ func _testes_novos() -> void:
 	_check(bib.dialog_text.text.contains("começar por uma conversa"), "a Júlia: só dá para pressionar depois da conversa")
 	bib.queue_free()
 	await process_frame
+
+
+# Bônus por pista examinada (29/11, provisório): +2 só com a pista no diário; a dedução do grupo não conta.
+func _bonus_pistas() -> void:
+	Missao1.reiniciar()
+	var g := RandomNumberGenerator.new()
+	var bse := [{"pista": "mapa_antigo", "rotulo": "Você leu o recorte de 1977"}]
+	_check(TestePericia.bonus_pistas(bse)["extra"] == 0, "sem a pista examinada não há bônus")
+	Diario.deduzir("BIBLIOTECA", "mapa_antigo", "resumo")
+	_check(TestePericia.bonus_pistas(bse)["extra"] == 0, "a dedução do grupo não dá bônus")
+	Diario.anotar("BIBLIOTECA", "mapa_antigo", "texto")
+	var ex := TestePericia.bonus_pistas(bse)
+	_check(ex["extra"] == 2 and ex["rotulos"] == ["Você leu o recorte de 1977: +2"], "pista examinada soma +2 e mostra o rótulo")
+	var r := TestePericia.rolar(["diplomacia"], 15, _grupo(), g, 12, {}, ex)
+	_check(r["bonus"] == 4 and r["total"] == 16 and r["passou"], "Miguel 12 + 2 + 2 = 16 passa a DT 15 (sem o bônus, 14 falhava)")
+	_check(TestePericia.texto(r).contains("Você leu o recorte de 1977: +2"), "a linha do teste mostra o bônus da pista")
+	_check(not TestePericia.rolar(["diplomacia"], 15, _grupo(), g, 12)["passou"], "sem o bônus o mesmo dado falha")
+	Missao1.reiniciar()
 
 
 func _check(ok: bool, name: String) -> void:

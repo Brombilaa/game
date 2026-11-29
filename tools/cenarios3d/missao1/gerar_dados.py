@@ -278,7 +278,8 @@ def biblioteca(d, p, ret):
     d["pistas"][-1]["requer"] = "julia_aflita"
     d["pistas"][-1]["texto_antes"] = "A Júlia ainda está se fechando. Melhor começar por uma conversa."
     d["gatilhos"].append({"id": "julia_2", "apos": "julia_pressionar", "tipo": "cena", "cena": "julia_revela", "marca": "julia_revela",
-                          "teste": {"pericias": ["diplomacia", "intimidacao"], "dt": 12, "cena_falha": "julia_revela_nada"}})
+                          "teste": {"pericias": ["diplomacia", "intimidacao"], "dt": 12, "cena_falha": "julia_revela_nada",
+                                    "bonus_se": [{"pista": "fotos_simbolo", "rotulo": "Você viu as fotos do símbolo"}]}})
     d["objetivos"].insert(1, {"texto": "Conversar com a Júlia", "pista": "julia_conversa", "provisorio": True})
     # Saída (roteiro, seção 3): a Ju tranca a porta e vai embora de moto. A moto é o estado "moto" do cenário (moto.py).
     d["zonas"].append({"id": "saida", "ret": ret(-1.5, 12.4, 22.5, 2.1), "acao": "destinos", "cena": "biblioteca_saida",
@@ -337,6 +338,7 @@ def necrotorio(d, p, ret):
            raio=60, bolinha=(0, -30))
     d["pistas"][-1]["ordem"] = 2
     d["pistas"][-1]["teste"] = {"pericias": ["ocultismo"], "dt": 12,
+                                "bonus_se": [{"pista": "livro_faltando", "rotulo": "Você leu o Sanguis Orchid"}],  # bônus por pista (29/11, provisório)
                                 "completo": "Os pontos no pescoço foram marcados por rituais de Sangue e de Morte, feitos para o corpo se levantar de novo. Quem fez isso sabia exatamente o que fazia."}
     _pista(d, p, "leticia_despedida", *P["leticia_dentro"],
            "Letícia está sentada na cadeira do legista, pálida. Talvez seja hora de se despedir.", raio=110, bolinha=(0, -96))
@@ -372,7 +374,8 @@ def casa_geraldo(d, p, ret):
     d["pistas"][-1]["texto_antes"] = "O Geraldo ainda não quer falar. Melhor começar por uma conversa."
     d["gatilhos"].append({"id": "conversa_2", "apos": "geraldo_1977", "tipo": "cena", "cena": "geraldo_1977", "marca": "geraldo_1977",
                          # Teste único do roteiro 3c (Léo 20/11; mapa provisório: Diplomacia ou Intimidação, PRE, DT 15): falhou = ele conta pouco
-                         "teste": {"pericias": ["diplomacia", "intimidacao"], "dt": 15, "cena_falha": "geraldo_1977_pouco"}})
+                         "teste": {"pericias": ["diplomacia", "intimidacao"], "dt": 15, "cena_falha": "geraldo_1977_pouco",
+                                   "bonus_se": [{"pista": "mapa_antigo", "rotulo": "Você leu o recorte de 1977"}]}})
     _pista(d, p, "geraldo_despedida", 12.0, 8.8,
            "Geraldo voltou a se balançar, perdido nos pensamentos.", raio=60, bolinha=(0, -80))
     d["pistas"][-1]["requer"] = "geraldo_1977"

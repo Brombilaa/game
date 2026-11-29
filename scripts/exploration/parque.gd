@@ -1309,9 +1309,10 @@ func _tentar_teste(id: String, t: Dictionary) -> Dictionary:
 	var pericias: Array = t.get("pericias", [])
 	var dt := int(t.get("dt", 12))
 	var escolha := {}
+	var extra := TestePericia.bonus_pistas(t.get("bonus_se", []))
 	if not TestePericia.feito(id) and not grupo.is_empty():
-		escolha = await _escolher_quem_rola(pericias, dt, grupo)
-	var r := TestePericia.tentar(id, pericias, dt, grupo, _rng_teste(), 0, escolha)
+		escolha = await _escolher_quem_rola(pericias, dt, grupo, extra)
+	var r := TestePericia.tentar(id, pericias, dt, grupo, _rng_teste(), 0, escolha, extra)
 	if TestePericia.animar and r.has("dado") and not r.get("salvo", false):
 		await _mostrar_dado(r)
 	return r
@@ -1327,7 +1328,7 @@ func _mostrar_dado(r: Dictionary) -> void:
 	busy = false
 
 
-func _escolher_quem_rola(pericias: Array, dt: int, grupo: Array) -> Dictionary:
+func _escolher_quem_rola(pericias: Array, dt: int, grupo: Array, extra := {}) -> Dictionary:
 	if menu_teste != null:
 		return {}
 	busy = true
@@ -1357,9 +1358,15 @@ func _escolher_quem_rola(pericias: Array, dt: int, grupo: Array) -> Dictionary:
 	tit.add_theme_font_size_override("font_size", 20)
 	tit.add_theme_color_override("font_color", Color(0.93, 0.89, 0.8))
 	caixa.add_child(tit)
+	if not extra.get("rotulos", []).is_empty():  # "Você leu a agenda: +2" (valor já somado nos bônus abaixo)
+		var dica := Label.new()
+		dica.text = "\n".join(extra["rotulos"])
+		dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		dica.add_theme_color_override("font_color", Color(0.78, 0.64, 0.38))
+		caixa.add_child(dica)
 	for o in TestePericia.opcoes(pericias, grupo):
 		var b := Button.new()
-		b.text = "%s · %s  (bônus %+d)" % [o["quem"], TestePericia.PERICIAS[o["pericia"]]["nome"], int(o["bonus"])]
+		b.text = "%s · %s  (bônus %+d)" % [o["quem"], TestePericia.PERICIAS[o["pericia"]]["nome"], int(o["bonus"]) + int(extra.get("extra", 0))]
 		b.custom_minimum_size = Vector2(0, 40)
 		b.pressed.connect(func(): teste_escolhido.emit(o))
 		caixa.add_child(b)
