@@ -999,6 +999,12 @@
      "ocultismo"
     ],
     "dt": 12,
+    "bonus_se": [
+     {
+      "pista": "livro_faltando",
+      "rotulo": "Você leu o Sanguis Orchid"
+     }
+    ],
     "completo": "Os pontos no pescoço foram marcados por rituais de Sangue e de Morte, feitos para o corpo se levantar de novo. Quem fez isso sabia exatamente o que fazia."
    }
   },

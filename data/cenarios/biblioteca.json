@@ -1394,7 +1394,13 @@
      "intimidacao"
     ],
     "dt": 12,
-    "cena_falha": "julia_revela_nada"
+    "cena_falha": "julia_revela_nada",
+    "bonus_se": [
+     {
+      "pista": "fotos_simbolo",
+      "rotulo": "Você viu as fotos do símbolo"
+     }
+    ]
    }
   }
  ],

@@ -125,6 +125,8 @@ func _revelar() -> void:
 	# só o bônus e o total, sem blocos: o número do dado já está no d20 (Léo, 22/11)
 	for texto in ["+ %d" % int(_r["bonus"]), "= %d" % int(_r["total"])]:
 		_fichas.add_child(_rotulo(texto, 30, PAPEL))
+	for rot in _r.get("rotulos", []):  # pista relacionada examinada: "Você leu a agenda: +2"
+		_fichas.add_child(_rotulo(str(rot), 14, OURO))
 	_faixa.text = resultado_texto(_r)
 	_faixa.add_theme_color_override("font_color", _cor_anel)
 	_faixa.pivot_offset = _faixa.size * 0.5

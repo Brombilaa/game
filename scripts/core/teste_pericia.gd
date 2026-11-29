@@ -69,12 +69,35 @@ static func melhor(pericias: Array, grupo: Array) -> Dictionary:
 	return best
 
 
+# Bônus por pista já examinada (Léo, 29/11: "o jogador não liga sozinho"; +2 provisório do Claude). `bonus_se` de um teste é uma
+# lista de {"pista": id, "rotulo": "Você leu a agenda"}, com "valor" opcional (padrão BONUS_PISTA). Conta a pista examinada em
+# qualquer lugar (Missao1.diario); dedução do grupo ("ded_<id>") não vale. O jogo só reconhece o que o jogador já viu.
+const BONUS_PISTA := 2
+
+
+static func bonus_pistas(bonus_se: Array) -> Dictionary:
+	var total := 0
+	var rotulos: Array = []
+	for b in bonus_se:
+		var pid := str(b.get("pista", ""))
+		for e in Missao1.diario:
+			if str(e["id"]) == pid:
+				total += int(b.get("valor", BONUS_PISTA))
+				rotulos.append("%s: +%d" % [str(b.get("rotulo", "Pista relacionada")), int(b.get("valor", BONUS_PISTA))])
+				break
+	return {"extra": total, "rotulos": rotulos}
+
+
 # Uma rolagem (sem guardar). `dado` 0 = sorteia (rng); valor de 1 a 20 = dado já rolado (testes).
-static func rolar(pericias: Array, dt: int, grupo: Array, rng: RandomNumberGenerator, dado := 0, escolha := {}) -> Dictionary:
+static func rolar(pericias: Array, dt: int, grupo: Array, rng: RandomNumberGenerator, dado := 0, escolha := {}, extra := {}) -> Dictionary:
 	var m := escolha.duplicate() if not escolha.is_empty() else melhor(pericias, grupo)
 	if m.is_empty():
 		return {}
 	var d := dado if dado > 0 else rng.randi_range(1, 20)
+	var ex := int(extra.get("extra", 0))
+	m["bonus"] = int(m["bonus"]) + ex
+	m["extra"] = ex
+	m["rotulos"] = extra.get("rotulos", [])
 	var total := d + int(m["bonus"])
 	var passou := d == 20 or (d != 1 and total >= dt)
 	m.merge({"dado": d, "total": total, "dt": dt, "passou": passou})
@@ -87,7 +110,7 @@ static func feito(id: String) -> bool:
 
 
 # Teste de uma pista ou cena: uma tentativa só. Repetir devolve o resultado salvo.
-static func tentar(id: String, pericias: Array, dt: int, grupo: Array, rng: RandomNumberGenerator, dado := 0, escolha := {}) -> Dictionary:
+static func tentar(id: String, pericias: Array, dt: int, grupo: Array, rng: RandomNumberGenerator, dado := 0, escolha := {}, extra := {}) -> Dictionary:
 	if Missao1.tem("teste_%s_passou" % id) or Missao1.tem("teste_%s_falhou" % id):
 		var g: Dictionary = rolados.get(id, {})
 		g["passou"] = Missao1.tem("teste_%s_passou" % id)
@@ -96,7 +119,7 @@ static func tentar(id: String, pericias: Array, dt: int, grupo: Array, rng: Rand
 		if not g.has("pericia"):
 			g["pericia"] = str(pericias[0])
 		return g
-	var r := rolar(pericias, dt, grupo, rng, dado, escolha)
+	var r := rolar(pericias, dt, grupo, rng, dado, escolha, extra)
 	if r.is_empty():
 		return r
 	rolados[id] = r
@@ -116,5 +139,8 @@ static func texto(r: Dictionary) -> String:
 			nat = " (20 natural)"
 		elif int(r["dado"]) == 1:
 			nat = " (1 natural)"
-		return "%s · %s: d20 %d + %d = %d%s. %s." % [cab, r.get("quem", ""), int(r["dado"]), int(r["bonus"]), int(r["total"]), nat, "Passou" if r["passou"] else "Falhou"]
+		var pistas := ""
+		if not r.get("rotulos", []).is_empty():
+			pistas = " (%s)" % ", ".join(r["rotulos"])
+		return "%s · %s: d20 %d + %d%s = %d%s. %s." % [cab, r.get("quem", ""), int(r["dado"]), int(r["bonus"]), pistas, int(r["total"]), nat, "Passou" if r["passou"] else "Falhou"]
 	return "%s · resultado salvo: %s." % [cab, "passou" if r["passou"] else "falhou"]
