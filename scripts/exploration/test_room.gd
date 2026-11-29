@@ -767,8 +767,8 @@ func _modelos_3d() -> bool:
 	return false
 
 
-# Animação de ataque do Nikolai 3D por arma; sem ela (espada, por exemplo) ele não muda de pose.
-const ATTACK_ANIM := {"pistola": "pistol_shoot", "escopeta": "rifle_fire", "fuzil_precisao": "rifle_fire", "soco": "punch"}
+# Animação de ataque dos personagens 3D por arma. Espada (Léo, 29/11): estocada com o golpe do soco, a espada na mão.
+const ATTACK_ANIM := {"pistola": "pistol_shoot", "escopeta": "rifle_fire", "fuzil_precisao": "rifle_fire", "soco": "punch", "espada": "punch"}
 
 
 # Altura do peito em px do desenho: onde a mira e o impacto pousam (a sala 2D usa 60; o parque 3D, a do modelo).

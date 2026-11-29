@@ -20,7 +20,7 @@ const MODELOS := {
 	"nikolai3d": {"modelo": "res://assets/3d/personagens/nikolai.glb", "boina": true, "armas": true},
 	"fernando3d": {"modelo": "res://assets/3d/personagens/fernando.fbx", "armas": true, "pe": 0.075},
 	# Miguel (Léo, 08/11): Breathing Idle do próprio FBX; as outras animações do Nikolai/Fernando transferidas para o esqueleto dele.
-	"miguel3d": {"modelo": "res://assets/3d/personagens/miguel.fbx", "biblioteca": "res://assets/3d/animacoes/miguel.res", "armas": true,
+	"miguel3d": {"modelo": "res://assets/3d/personagens/miguel.fbx", "biblioteca": "res://assets/3d/animacoes/miguel.res", "armas": true, "espada": true,
 		"bracos": {"origem": BIBLIOTECA, "ossos": ["LeftArm", "RightArm"],
 			"anims": ["walk", "run", "crouch_walk", "crouch_idle"], "junto": {"idle": 8.0, "walk": -4.0, "run": -4.0, "crouch_walk": 6.0}}},
 	# Caio: remodelado pelo Léo (08/11, versão corrigida v2, só com o idle do Mixamo; as outras animações vêm da biblioteca).
@@ -81,6 +81,8 @@ var _desvio := randf()  # cada personagem respira fora de sincronia com os outro
 var esqueleto: Skeleton3D
 var pistola: Node3D  # arma na mão direita (só os agentes; aparece nas animações de pistola)
 var espingarda: Node3D  # escopeta/fuzil (animações de rifle)
+var espada: Node3D  # espada ritual do Miguel (Léo, 29/11): na mão fora das animações de arma de fogo
+var com_espada := false  # a área liga/desliga conforme a arma equipada (começa ligada em quem tem "espada" no MODELOS)
 var _mao := -1
 var _ultimo_giro := -1
 var postura_combate := false  # armado e em combate: parado e andando com a arma em punho (refino >= 2)
@@ -318,6 +320,8 @@ func pose(anim: String, fase: float, continua := false) -> void:
 		var com_arma := passa_pistola or (refino >= 2 and _mistura < 1.0 and velha.begins_with("pistol"))
 		pistola.visible = com_arma
 		espingarda.visible = anim.begins_with("rifle")
+	if espada:
+		espada.visible = com_espada and not passa_pistola and not anim.begins_with("rifle") and not (pistola and pistola.visible)
 	var bt := arvore.tree_root as AnimationNodeBlendTree
 	(bt.get_node("a") as AnimationNodeAnimation).animation = velha
 	(bt.get_node("b") as AnimationNodeAnimation).animation = anim
@@ -530,6 +534,15 @@ func _armar(metro: float) -> void:
 		[Vector3(0.055, 0.07, 0.32), Vector3(0.01, 0.07, 0.25), madeira],  # telha
 		[Vector3(0.055, 0.12, 0.4), Vector3(0.01, 0.03, -0.15), madeira],  # coronha
 	], MODELO_ESCOPETA, DESLOCA_ESCOPETA)
+	if MODELOS.get(_pasta, {}).get("espada", false):
+		# Empunhadura de espada: a lâmina sai do lado do polegar (o "topo" da pegada de pistola) e o gume aponta para
+		# onde o cano apontaria. A palma é a mesma da pistola, levada para os eixos da espada.
+		var bp := Basis(TOPO_PISTOLA.cross(CANO_PISTOLA.normalized()).normalized(), Vector3.ZERO, CANO_PISTOLA.normalized())
+		bp.y = bp.z.cross(bp.x)
+		var be := Basis(CANO_PISTOLA.cross(TOPO_PISTOLA.normalized()).normalized(), Vector3.ZERO, TOPO_PISTOLA.normalized())
+		be.y = be.z.cross(be.x)
+		espada = _arma(mao, TOPO_PISTOLA, CANO_PISTOLA, metro, [], MODELO_ESPADA, be.inverse() * (bp * DESLOCA_PISTOLA) + DESLOCA_ESPADA)
+		com_espada = true
 
 
 # Modelos 3D das armas (estilo PC antigo, Léo 15/11): metros, origem na empunhadura, cano para +Z. `desloca` leva a empunhadura
@@ -538,6 +551,8 @@ const MODELO_PISTOLA := "res://assets/3d/armas/pistola_quaternius.glb"
 const MODELO_ESCOPETA := "res://assets/3d/armas/escopeta_quaternius.glb"
 const DESLOCA_PISTOLA := Vector3(0.01, 0.035, 0.06)
 const DESLOCA_ESCOPETA := Vector3(0.01, 0.05, 0.08)
+const MODELO_ESPADA := "res://assets/3d/armas/espada.glb"
+const DESLOCA_ESPADA := Vector3.ZERO  # ajuste fino da espada na palma (eixos da espada: z = lâmina)
 
 
 func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array, modelo_arma := "", desloca := Vector3.ZERO) -> Node3D:

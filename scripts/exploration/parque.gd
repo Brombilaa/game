@@ -535,6 +535,8 @@ func _model3d(pasta: String, pos: Vector2, anim: String, fase: float, dir: Chara
 	# Postura de combate (Léo, 14/11, nível B): em combate, quem está de pistola fica parado e anda com ela em punho.
 	# Escopeta e fuzil ainda não têm clipe de parado/andar armado no Mixamo, então seguem como antes.
 	ag.postura_combate = mode == Mode.COMBAT and drawing_key is Combatant and str((drawing_key as Combatant).weapon.get("id", "")) == "pistola"
+	if drawing_key is Combatant and ag.espada:  # espada na mão só com ela equipada (troca de arma em combate)
+		ag.com_espada = str((drawing_key as Combatant).weapon.get("id", "")) == "espada"
 	ag.pose(anim, fase, continua)
 	if drawing_key is Combatant:
 		ag.clarao(fx.white_alpha(drawing_key))
