@@ -332,7 +332,7 @@ func pose(anim: String, fase: float, continua := false) -> void:
 	arvore.advance(0.0)
 	if refino >= 1:
 		_extras(anim, fase, dt)
-	_espada_estocada(anim == "punch")
+	_ajustar_armas(anim == "punch")
 
 
 # --- Refinamento por cima da animação (refino >= 1) ---------------------------------------------------------------
@@ -491,8 +491,12 @@ func virar(yaw: float) -> void:
 # Ponta do cano da arma em uso (ou a mão, sem arma): de onde sai o clarão do tiro.
 func boca_arma() -> Vector3:
 	if pistola and pistola.visible:
+		if pistola.has_meta("modelo"):
+			return pistola.global_transform * ((pistola.get_child(0) as Node3D).position + BOCA_PISTOLA)
 		return pistola.global_transform * Vector3(0.01, 0.085, 0.25)
 	if espingarda and espingarda.visible:
+		if espingarda.has_meta("modelo"):
+			return espingarda.global_transform * ((espingarda.get_child(0) as Node3D).position + BOCA_ESCOPETA)
 		return espingarda.global_transform * Vector3(0.01, 0.09, 0.87)
 	return mao_direita()
 
@@ -535,9 +539,12 @@ func _armar(metro: float) -> void:
 		[Vector3(0.055, 0.07, 0.32), Vector3(0.01, 0.07, 0.25), madeira],  # telha
 		[Vector3(0.055, 0.12, 0.4), Vector3(0.01, 0.03, -0.15), madeira],  # coronha
 	], MODELO_ESCOPETA, DESLOCA_ESCOPETA)
+	_metro = metro
+	var indicador := esqueleto.find_bone("mixamorig_RightHandIndex1")
+	if indicador >= 0:
+		_punho = PUNHO_MIGUEL * (esqueleto.get_bone_rest(indicador).origin.length() / metro / MAO_MIGUEL)
 	if MODELOS.get(_pasta, {}).get("espada", false):
-		espada = _arma(mao, EIXO_ESPADA, Vector3.UP, metro, [], MODELO_ESPADA)
-		_metro = metro
+		espada = _arma(mao, EIXO_PUNHO, Vector3.UP, metro, [], MODELO_ESPADA)
 		_pegar_espada()
 		com_espada = true
 
@@ -549,44 +556,75 @@ const MODELO_ESCOPETA := "res://assets/3d/armas/escopeta_quaternius.glb"
 const DESLOCA_PISTOLA := Vector3(0.01, 0.035, 0.06)
 const DESLOCA_ESCOPETA := Vector3(0.01, 0.05, 0.08)
 const MODELO_ESPADA := "res://assets/3d/armas/espada.glb"
-# Pegada da espada medida nos ossos da mão do Miguel (Léo, 29/11: "ajusta 1:1, sem atravessar"). No espaço do osso da
-# mão (metros): +y vai do pulso aos nós dos dedos e +x é a palma, para onde os dedos fecham. O indicador fechado
-# contorna um vão em PUNHO_ESPADA; o cabo atravessa esse vão perpendicular ao plano em que o dedo dobra (EIXO_ESPADA),
-# a lâmina sai do lado do polegar e o gume segue o antebraço. A guarda encosta no indicador.
-const EIXO_ESPADA := Vector3(0.6, 0.0, -0.8)
-const PUNHO_ESPADA := Vector3(0.017, 0.095, 0.044)
-const PUNHO_NA_ESPADA := 0.025  # onde o centro do punho fica no cabo (z da espada; a guarda está em ~0,09)
+# Pegada medida nos ossos da mão (Léo, 29/11: "ajusta 1:1, sem atravessar", depois "ajusta as armas também nos corpos
+# de cada um"). No espaço do osso da mão (metros): +y vai do pulso aos nós dos dedos e +x é a palma, para onde os
+# dedos fecham. O indicador fechado contorna um vão (PUNHO_MIGUEL, medido no Miguel e escalado pelo tamanho da mão de
+# cada um); o cabo atravessa esse vão perpendicular ao plano em que o dedo dobra (EIXO_PUNHO aponta para o lado do
+# polegar). Espada: a lâmina sai do lado do polegar e o gume segue o antebraço. Pistola e escopeta: a empunhadura fica
+# no vão, o topo da arma do lado do polegar e o cano vai para a frente do personagem (para onde ele mira), então a arma
+# não atravessa a mão nem aponta para o chão.
+const EIXO_PUNHO := Vector3(0.6, 0.0, -0.8)
+const PUNHO_MIGUEL := Vector3(0.017, 0.095, 0.044)
+const MAO_MIGUEL := 0.0915  # do pulso ao nó do indicador no Miguel (m); as outras mãos escalam o vão por esta medida
+const PUNHO_NA_ESPADA := Vector3(0, 0, 0.025)  # onde o centro do punho fica no cabo (a guarda está em ~0,09)
+const EMPUNHADURA_PISTOLA := Vector3(0, -0.035, -0.035)  # meio do cabo da pistola_quaternius (m)
+const EMPUNHADURA_ESCOPETA := Vector3(0, 0.01, -0.22)  # pescoço da coronha da escopeta_quaternius, atrás do gatilho
+const BOCA_PISTOLA := Vector3(0, 0.05, 0.17)
+const BOCA_ESCOPETA := Vector3(0, 0.05, 0.34)
 # Na estocada (golpe "punch") o soco cruza o corpo e o punho vem de polegar para cima: a lâmina apontaria para o teto.
 # Nela o pulso gira e a lâmina vai reta para a frente do personagem (para o alvo), com o centro do punho parado.
 var _metro := 1.0
+var _punho := PUNHO_MIGUEL
 var _espada_golpe := false
 var _osso_mao := -1
 
 
-func _pegar_espada(eixo := EIXO_ESPADA, gume := Vector3.UP) -> void:
-	if espada == null:
-		return
-	eixo = eixo.normalized()
-	var x := gume.cross(eixo).normalized()
-	var b := Basis(x, eixo.cross(x), eixo)
-	espada.transform = Transform3D(b.scaled(Vector3.ONE * _metro), Vector3.ZERO)
-	if espada.get_child_count() > 0:
-		(espada.get_child(0) as Node3D).position = b.inverse() * PUNHO_ESPADA - Vector3(0, 0, PUNHO_NA_ESPADA)
+# Prende `arma` à mão com o cano/lâmina em `frente` e o topo para `topo` (espaço da mão), pondo o ponto `pega` da arma
+# (metros, espaço da arma) no vão do punho.
+func _segurar(arma: Node3D, frente: Vector3, topo: Vector3, pega: Vector3) -> void:
+	var z := frente.normalized()
+	var x := topo.cross(z).normalized()
+	var b := Basis(x, z.cross(x), z)
+	arma.transform = Transform3D(b.scaled(Vector3.ONE * _metro), Vector3.ZERO)
+	if arma.get_child_count() > 0:
+		(arma.get_child(0) as Node3D).position = b.inverse() * _punho - pega
 
 
-func _espada_estocada(golpe: bool) -> void:
-	if espada == null or not espada.visible:
-		return
-	if not golpe:
-		if _espada_golpe:
-			_espada_golpe = false
-			_pegar_espada()
-		return
-	_espada_golpe = true
+func _pegar_espada(eixo := EIXO_PUNHO, gume := Vector3.UP) -> void:
+	if espada:
+		_segurar(espada, eixo, gume, PUNHO_NA_ESPADA)
+
+
+# Base do osso da mão direita no mundo, invertida (para levar direções do mundo ao espaço da mão).
+func _mao_inversa() -> Basis:
 	if _osso_mao < 0:
 		_osso_mao = esqueleto.find_bone("mixamorig_RightHand")
-	var hb := (esqueleto.global_transform * esqueleto.get_bone_global_pose(_osso_mao)).basis.orthonormalized().inverse()
-	_pegar_espada(hb * global_transform.basis.z.normalized(), hb * Vector3.UP)
+	return (esqueleto.global_transform * esqueleto.get_bone_global_pose(_osso_mao)).basis.orthonormalized().inverse()
+
+
+# Depois da pose de cada quadro: estocada da espada e armas de fogo apontando para a frente do personagem.
+func _ajustar_armas(golpe: bool) -> void:
+	var espada_golpe := golpe and espada != null and espada.visible
+	var fogo := []
+	if pistola and pistola.visible and pistola.has_meta("modelo"):
+		fogo.append([pistola, EMPUNHADURA_PISTOLA])
+	if espingarda and espingarda.visible and espingarda.has_meta("modelo"):
+		fogo.append([espingarda, EMPUNHADURA_ESCOPETA])
+	if not espada_golpe and _espada_golpe:
+		_espada_golpe = false
+		_pegar_espada()
+	if not espada_golpe and fogo.is_empty():
+		return
+	var hb := _mao_inversa()
+	var frente := hb * global_transform.basis.z.normalized()
+	if espada_golpe:
+		_espada_golpe = true
+		_pegar_espada(frente, hb * Vector3.UP)
+	for f in fogo:
+		# topo do lado do polegar, sem deixar de ser perpendicular ao cano
+		var topo := EIXO_PUNHO.normalized()
+		topo = (topo - frente.normalized() * topo.dot(frente.normalized())).normalized()
+		_segurar(f[0], frente, topo, f[1])
 
 
 func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array, modelo_arma := "", desloca := Vector3.ZERO) -> Node3D:
@@ -602,6 +640,7 @@ func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array
 			var inst := cena.instantiate() as Node3D
 			inst.position = desloca
 			arma.add_child(inst)
+			arma.set_meta("modelo", true)
 			pecas = []
 	for p in pecas:
 		var m := MeshInstance3D.new()
