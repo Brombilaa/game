@@ -77,10 +77,15 @@ func _test_coquetel() -> void:
 		items.use(g, "coquetel", 1, e.pos, null, [g, e], NO_WALLS)
 		seen[int(e.conditions["em_chamas"].rounds)] = true
 	_check(seen.has(1) and seen.has(2) and seen.size() == 2, "o fogo sorteia 1 ou 2 turnos")
-	# só o Fernando arremessa
+	# qualquer um arremessa, o Fernando maneja melhor (Léo, 29/11): 1 PA e 8 m contra 2 PA e 6 m
 	var n := cfg.make_agent("nikolai", Vector2.ZERO)
 	n.pa = 3
-	_check(not items.can_throw(n, "coquetel") and items.blocker(n, "coquetel", 1, Vector2(_m(4), 0)) == "requirement", "o Nikolai não arremessa o coquetel")
+	_check(items.can_throw(n, "coquetel") and items.blocker(n, "coquetel", 1, Vector2(_m(4), 0)) == "", "o Nikolai também arremessa o coquetel")
+	_check(items.cost("coquetel", n) == 2 and items.cost("coquetel", f) == 1, "coquetel: 2 PA para o Nikolai, 1 PA para o Fernando")
+	_check(items.blocker(n, "coquetel", 1, Vector2(_m(7) + n.radius, 0)) == "out_of_range", "o Nikolai só alcança 6 m com o coquetel")
+	_check(items.blocker(f, "coquetel", 1, Vector2(_m(7) + f.radius, 0)) == "", "o Fernando alcança 8 m")
+	n.pa = 1
+	_check(items.blocker(n, "coquetel", 1, Vector2(_m(4), 0)) == "no_pa", "com 1 PA o Nikolai não paga o coquetel")
 	_check(items.can_throw(n, "sinalizador"), "o sinalizador qualquer um usa")
 
 

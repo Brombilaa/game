@@ -147,7 +147,7 @@ def delegacia17(d, p, ret):
     d["objetivos"].insert(1, {"texto": "Achar a chave do armário de evidências", "pista": "chaveiro_recepcao", "provisorio": True})
     # Garrafa de água (Léo, 20/11: material da flor Verde, junto com o balde do poço). Posição e texto provisórios.
     _pista(d, p, "bebedouro_recepcao", 5.0, 15.0,
-           "Ao lado do bebedouro da recepção, uma garrafa de água fechada. Pode servir.",
+           "Ao lado do bebedouro da recepção, uma garrafa de água fechada. Isso pode ajudar.",
            da=[("garrafa_agua", 1)])
     d["pistas"][-1]["sem_diario"] = True  # saque simples, não é pista
     # Pavê (roteiro: o Ghular manda comer o pavê da geladeira dos fundos; 1 a 3 porções de 5 PV). Posição provisória.
@@ -404,9 +404,15 @@ def casa_geraldo(d, p, ret):
 
 
 def fazenda(d, p, ret):
-    d["objetivos"] = [{"texto": "Investigar o celeiro", "pista": "poco"}]
+    # Objetivos em cadeia (Léo, 29/11): limpar a fazenda (o que ajuda lá embaixo aparece como extras, opcional) e só
+    # depois o poço; "Descer o poço" fica ??? até os atiradores caírem. Textos provisórios.
+    d["objetivos"] = [{"texto": "Limpar a fazenda", "pistas": [], "marca": "fazenda_limpa", "provisorio": True,
+                       "opcionais": ["prateleira_insumos", "balde_poco", "bau_celeiro", "caixote_ferramentas"]},
+                      {"texto": "Descer o poço", "marca": "poco_descido", "trancado": True, "provisorio": True}]
+    # O poço só abre depois de vencer o pátio (roteiro limpo: "poço liberado só depois de vencer"; Léo 29/11).
     d["pistas"].append({"id": "poco", "pos": p(6.2, 8.1), "raio": 90, "ordem": 1, "bolinha": [0, -30],
                         "destaque": {"raio": 1.6, "max": 3.2, "sem": ["unlit", "add"]},  # pedras da boca do poço
+                        "requer": "fazenda_limpa", "texto_antes": "O poço antigo desce para o escuro, mas há gente armada no pátio. Primeiro é preciso limpar a fazenda.",
                         "texto": "O poço antigo desce para o escuro. Uma corda presa na borda some lá embaixo.", "provisorio": True})
     # Esconderijos e baú trancado (16/11, provisório): a chave do baú do celeiro fica pendurada fora, perto de onde o grupo chega.
     _pista(d, p, "prego_mourao", 4.9, 16.0,
@@ -417,25 +423,30 @@ def fazenda(d, p, ret):
            da=[("curativo", 1), ("municao_pistola", 4), ("prego_enferrujado", 2), ("maco_fios", 1)])
     # Materiais das flores da Dama (Léo, 20/11): fertilizante e agrotóxico no celeiro; balde de água no poço. Posições e textos provisórios.
     _pista(d, p, "prateleira_insumos", 5.6, 1.69,
-           "Na prateleira do celeiro, entre ferramentas, sacos de fertilizante abertos e um frasco de agrotóxico com a caveira no rótulo. As mesmas marcas das pétalas da praça.",
+           "Na prateleira do celeiro, entre ferramentas, sacos de fertilizante abertos e um frasco de agrotóxico com a caveira no rótulo. O grupo leva os dois: isso pode ajudar.",
            da=[("fertilizante", 1), ("agrotoxico", 1)])
     _pista(d, p, "balde_poco", 7.2, 8.7,
-           "Um balde amarrado na manivela do poço. A água lá de baixo corre fria; o grupo enche o balde.",
+           "Um balde amarrado na manivela do poço. A água lá de baixo corre fria; o grupo enche o balde. Isso pode ajudar.",
            da=[("balde", 1)])
     _pista(d, p, "bau_celeiro", 3.69, 10.75,
            "O cadeado do baú do celeiro cede. Dentro, enrolado num pano, um kit de primeiros socorros, cartuchos de escopeta e um saquinho de ossos de passarinho.",
            da=[("kit_primeiros_socorros", 1), ("municao_escopeta", 6), ("ossos_pequenos", 2)],
            chave="chave_celeiro", trancado="Trancado. O baú do celeiro tem um cadeado, e a chave deve estar por perto.")
     # Cripta (Léo, 14/11): depois de examinar o poço, o grupo desce pela corda.
+    # Sem volta (Léo, 29/11): pergunta antes de descer e, ao descer, ganha a marca que fecha o objetivo. Textos provisórios.
     d["gatilhos"].append({"id": "descer_poco", "apos": "poco", "tipo": "ir", "para": "cripta",
-                          "texto": "O grupo desce pela corda do poço."})
+                          "texto": "O grupo desce pela corda do poço.", "marca": "poco_descido",
+                          "confirmar": {"texto": "Depois do poço não há volta. O grupo já procurou tudo o que precisava?",
+                                        "sim": "Descer", "nao": "Ainda não"}})
     # Grupo chega um pouco antes do portão, fora do alcance de quem está lá dentro (o atirador vê a 7 m: a chegada
     # recuou 2 m em 13/11).
     # Inimigos no celeiro (Léo, 12/11). Posições = centro das zonas marcadas no protótipo; eles percebem o grupo
     # pelo alcance normal (furtividade do GDD) e o combate começa.
-    # Todos atiradores (Léo, 13/11).
-    for (x, z) in [(2.0, 5.8), (10.4, 7.0), (8.2, 10.6)]:
-        d["inimigos"].append({"tipo": "atirador", "pos": p(x, z), "provisorio": True})
+    # Todos atiradores (Léo, 13/11); varia em 29/11 (Léo: 2 cultistas e 1 atirador, para a fazenda não repetir a delegacia 21h).
+    # Grupo "patio": vencido, ganha a marca "fazenda_limpa" que libera o poço.
+    for (x, z, tipo) in [(2.0, 5.8, "cultista"), (10.4, 7.0, "atirador"), (8.2, 10.6, "cultista")]:
+        d["inimigos"].append({"tipo": tipo, "pos": p(x, z), "grupo": "patio", "provisorio": True})
+    d["grupos"] = {"patio": {"marca": "fazenda_limpa"}}
 
 
 def cripta(d, p, ret):
@@ -519,7 +530,7 @@ def cripta(d, p, ret):
            chave="chave_ossuario", trancado="Trancado. A tampa do ossuário tem uma fechadura de ferro.", trecho=4)
     # Bulbo de Bravo Purpulis (Léo, 20/11: a planta roxa na pedra do cenário alimenta a flor Roxa da Dama). Posição e texto provisórios.
     _pista(d, p, "pedra_bravo_purpulis", 31 + 7.6 * math.cos(math.radians(320)), 15 + 6.6 * math.sin(math.radians(320)),
-           "Entre as pedras escuras do salão nasce uma planta roxa, rasteira, de bulbo inchado. Bravo Purpulis, como no livro de botânica. O grupo arranca um bulbo.",
+           "Entre as pedras escuras do salão nasce uma planta roxa, rasteira, de bulbo inchado. Bravo Purpulis, como no livro de botânica. O grupo arranca um bulbo: isso pode ajudar.",
            da=[("bulbo_bravo_purpulis", 1)], trecho=4)
     d["gatilhos"].append({"id": "leticia_acorda", "apos": "leticia", "tipo": "estado", "estados": {}, "marca": "leticia_acordou"})
     # Pós-combate (Léo, 15/11): com a Letícia acordada o grupo sobe pelo poço e encontra a Ordem no celeiro. Texto provisório.

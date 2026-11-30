@@ -98,6 +98,33 @@ func _abrir(f: Dictionary, vulneravel: bool) -> void:
 	f["unit"] = u
 	f["estado"] = "aberta"
 	visual.flor_abrir(f)
+	_lembrar(fd)
+
+
+# Léo (29/11): as pistas dão só dicas vagas ("isso pode ajudar"); na luta, quando a flor abre, Nikolai ou Fernando
+# relembram o que o grupo carrega para ela. Só fala se algum item da lista está na mochila e quem fala está de pé
+# (senão, o outro). Fala solta, não pausa o jogo. Textos provisórios (data/dama_sangue.json, "lembrete").
+func _lembrar(fd: Dictionary) -> void:
+	var l: Dictionary = fd.get("lembrete", {})
+	if l.is_empty() or room.get("caixa") == null or room.get("inventory") == null or room.inventory == null:
+		return
+	var tem := false
+	for item in l["itens"]:
+		tem = tem or room.inventory.count(str(item)) > 0
+	if not tem:
+		return
+	var quem := _quem_lembra(str(l["quem"]))
+	if quem != "":
+		room.caixa.falar(quem, str(l["texto"]), true)
+
+
+func _quem_lembra(preferido: String) -> String:
+	var ordem := [preferido, "nikolai" if preferido == "fernando" else "fernando"]
+	for q in ordem:
+		for m in room.party:
+			if m.personagem == q and m.is_alive():
+				return q
+	return ""
 
 
 func flor_de(u: Combatant) -> Dictionary:

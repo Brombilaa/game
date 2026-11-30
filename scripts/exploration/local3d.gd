@@ -32,6 +32,7 @@ var chefe_virou := false  # a Dama de Sangue já surgiu
 var chefe_dama: ChefeDama  # a luta da Dama (flores, pendurados, fases); nulo até ela surgir
 var portas := {}  # id -> {"rect": Rect2, "chave": item, "no": MeshInstance3D}: portas trancadas que ainda não abriram
 var porta_avisada := ""  # a porta cujo aviso "Trancada" já apareceu nesta aproximação
+signal resposta_confirmar(sim: bool)
 var menu_destinos: CanvasLayer  # a escolha entre os três lugares livres (nulo = fechada)
 var fim_tocou := false  # a cutscene do tentáculo (fim da missão 1) já começou
 var fim_capitulo: FimCapitulo  # cutscene externa e cartão AURORA, no fim do celeiro
@@ -456,6 +457,11 @@ func _inspect(cid: String) -> void:
 	if _trancada(c):
 		_show_dialog("", c.texto_trancado, "")
 		return
+	if seen_clues.has(cid):  # pista que leva a outro lugar com pergunta (o poço): voltar a ela refaz a pergunta, sem repetir o texto
+		for t in scenario.triggers_after(cid):
+			if str(t["tipo"]) == "ir" and t.has("confirmar"):
+				_run_trigger(t)
+				return
 	c["texto"] = await _texto_com_testes(cid, c)  # camadas com teste de perícia (d20): passou = completo, falhou = o superficial
 	_show_dialog(c.inspecao, c.texto, cid)
 
@@ -485,6 +491,10 @@ func _run_trigger(trigger: Dictionary) -> void:
 			await tocar_cena(cena_id)
 		return
 	if str(trigger["tipo"]) == "ir":  # depois da pista, o grupo segue para outro lugar (o poço leva à cripta)
+		if trigger.has("confirmar") and not await _confirmar(trigger["confirmar"]):
+			return  # "Ainda não": o grupo fica, e a pista pode ser examinada de novo
+		if trigger.has("marca"):
+			Missao1.marcar(str(trigger["marca"]))
 		_ir_para(str(trigger["para"]), str(trigger.get("chegada", "")), str(trigger.get("texto", "")))
 		return
 	if str(trigger["tipo"]) != "estado":
@@ -548,6 +558,50 @@ func _abrir_menu_destinos(livres: Array, titulo: String) -> void:
 	ficar.text = "Ficar mais um pouco"
 	ficar.pressed.connect(_fechar_menu_destinos)
 	caixa.add_child(ficar)
+
+
+# Pergunta de sim ou não antes de um ponto sem volta (o poço da fazenda, Léo 29/11). Devolve true se o jogador confirma.
+func _confirmar(c: Dictionary) -> bool:
+	if menu_destinos != null:
+		return false
+	busy = true
+	path = PackedVector2Array()
+	moving_unit = null
+	menu_destinos = CanvasLayer.new()
+	menu_destinos.layer = 85
+	add_child(menu_destinos)
+	var fundo := ColorRect.new()
+	fundo.color = Color(0, 0, 0, 0.62)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.mouse_filter = Control.MOUSE_FILTER_STOP
+	menu_destinos.add_child(fundo)
+	var centro := CenterContainer.new()
+	centro.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fundo.add_child(centro)
+	var caixa := VBoxContainer.new()
+	caixa.add_theme_constant_override("separation", 10)
+	caixa.custom_minimum_size = Vector2(460, 0)
+	centro.add_child(caixa)
+	var t := Label.new()
+	t.text = str(c["texto"])
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 20)
+	t.add_theme_color_override("font_color", Color(0.93, 0.89, 0.8))
+	caixa.add_child(t)
+	var sim := Button.new()
+	sim.text = str(c.get("sim", "Sim"))
+	sim.custom_minimum_size = Vector2(0, 44)
+	sim.pressed.connect(func() -> void: resposta_confirmar.emit(true))
+	caixa.add_child(sim)
+	var nao := Button.new()
+	nao.text = str(c.get("nao", "Não"))
+	nao.custom_minimum_size = Vector2(0, 44)
+	nao.pressed.connect(func() -> void: resposta_confirmar.emit(false))
+	caixa.add_child(nao)
+	var r: bool = await resposta_confirmar
+	_fechar_menu_destinos()
+	return r
 
 
 func _escolher_destino(d: Dictionary) -> void:

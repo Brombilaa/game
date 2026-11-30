@@ -42,6 +42,26 @@ func _init() -> void:
 	var antigo := Objectives.build(sem_saque, ["caio"], false)
 	var novo := Objectives.from_data(parque.objetivos, ["caio"], tem, false)
 	_check(antigo.size() == novo.size() and novo[0]["feito"] and novo[0]["detalhe"] == "1/1 · extras 0/4", "parque: só o Caio é essencial, os 4 extras são opcionais (%s)" % str(novo))
+	# Fazenda (Léo, 29/11): limpar o pátio libera o poço; o x/y vazio não aparece e "Descer o poço" fica ??? até lá
+	var fz := Scenario.load_id("fazenda")
+	var fm := {}
+	var ftem := func(m: String) -> bool: return fm.has(m)
+	var fo := Objectives.from_data(fz.objetivos, [], ftem, false)
+	_check(fo.size() == 2 and fo[0]["texto"] == "Limpar a fazenda" and fo[0]["atual"] and not fo[0]["feito"], "fazenda: limpar a fazenda é o objetivo atual")
+	_check(fo[0]["detalhe"] == "extras 0/4" and fo[1]["texto"] == Objectives.LOCKED_TEXT, "fazenda: só extras no detalhe e o poço em ???")
+	fo = Objectives.from_data(fz.objetivos, ["balde_poco"], ftem, false)
+	_check(fo[0]["detalhe"] == "extras 1/4" and not fo[0]["feito"], "fazenda: um extra não conclui o objetivo")
+	fm["fazenda_limpa"] = true
+	fo = Objectives.from_data(fz.objetivos, [], ftem, false)
+	_check(fo[0]["feito"] and fo[1]["texto"] == "Descer o poço" and fo[1]["atual"], "fazenda: pátio vencido abre o objetivo do poço")
+	var fd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/cenarios/fazenda.json"))
+	var poco: Dictionary = fd["pistas"].filter(func(c: Dictionary) -> bool: return c["id"] == "poco")[0]
+	_check(poco["requer"] == "fazenda_limpa" and str(poco["texto_antes"]) != "", "fazenda: o poço só abre depois de vencer o pátio")
+	var tipos: Array = fd["inimigos"].map(func(e: Dictionary) -> String: return e["tipo"])
+	_check(tipos.count("cultista") == 2 and tipos.count("atirador") == 1, "fazenda: 2 cultistas e 1 atirador (Léo, 29/11)")
+	_check(fd["inimigos"].all(func(e: Dictionary) -> bool: return e.get("grupo", "") == "patio") and fd["grupos"]["patio"]["marca"] == "fazenda_limpa", "fazenda: o pátio é um grupo que dá a marca fazenda_limpa")
+	var gat: Dictionary = fd["gatilhos"].filter(func(g: Dictionary) -> bool: return g["id"] == "descer_poco")[0]
+	_check(gat.has("confirmar") and gat["marca"] == "poco_descido", "fazenda: descer o poço pede confirmação")
 	print("Falhas: %d" % failures)
 	quit(1 if failures > 0 else 0)
 

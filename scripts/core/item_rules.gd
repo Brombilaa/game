@@ -7,7 +7,7 @@ extends RefCounted
 # combat.json, bloco "itens_combate", e são todos PROVISÓRIOS do Claude.
 #   Sinalizador: luz no chão por alguns turnos de quem lançou; ataques do grupo contra inimigos na luz ganham acerto.
 #   Coquetel molotov (Léo, 20/11: material da flor Amarela, vem com o Fernando): fogo no ponto, dano de fogo e em chamas
-#   por 1 ou 2 turnos, sorteado (Léo, 20/11); só quem está em "so_personagem" (o Fernando) arremessa.
+#   por 1 ou 2 turnos, sorteado (Léo, 20/11); qualquer um arremessa (Léo, 29/11), mas o Fernando maneja melhor (campo "melhor": 1 PA e 8 m; os outros, "pa_outros" e "alcance_m_outros").
 #   Flor (fertilizante, agrotóxico, água, bulbo; Léo, 20/11): jogado numa flor da Dama de Sangue; a flor certa murcha.
 # Só regras: a sala escolhe o alvo, tira o item da mochila e mostra o resultado.
 
@@ -47,20 +47,34 @@ func params(id: String) -> Dictionary:
 	return cfg.data["itens_combate"][effect(id)]
 
 
-func cost(id: String) -> int:
+# `user`: quem usa. Quem não é o "melhor" do item (o coquetel é do Fernando, Léo 29/11) paga "pa_outros" em vez do custo base.
+func cost(id: String, user: Combatant = null) -> int:
 	var c = cfg.game_data.get_entry("itens", id).get("custo_pa_combate")
-	return int(c if c != null else cfg.regra("custo_usar_item_pa", 1))
+	var base := int(c if c != null else cfg.regra("custo_usar_item_pa", 1))
+	if user != null and _e_de_fora(user, id):
+		return maxi(int(params(id).get("pa_outros", base)), base)
+	return base
 
 
-func range_px(id: String) -> float:
-	return float(params(id)["alcance_m"]) * cfg.value("pixels_per_meter")
+func range_px(id: String, user: Combatant = null) -> float:
+	var m := float(params(id)["alcance_m"])
+	if user != null and _e_de_fora(user, id):
+		m = float(params(id).get("alcance_m_outros", m))
+	return m * cfg.value("pixels_per_meter")
+
+
+# Item com um "melhor" (campo do bloco itens_combate) e quem usa não é ele: manuseio pior (mais PA, menos alcance).
+func _e_de_fora(user: Combatant, id: String) -> bool:
+	var melhor := str(params(id).get("melhor", ""))
+	return melhor != "" and user.personagem != melhor
 
 
 func radius_px(id: String) -> float:
 	return float(params(id).get("raio_m", 0.0)) * cfg.value("pixels_per_meter")
 
 
-# Só quem o item permite (campo "so_personagem" do bloco itens_combate; o coquetel é do Fernando).
+# Só quem o item permite (campo "so_personagem" do bloco itens_combate; hoje nenhum item usa: o coquetel passou a ser
+# livre e o Fernando só o maneja melhor, campo "melhor", Léo 29/11).
 func can_throw(user: Combatant, id: String) -> bool:
 	if not is_combat_item(id):
 		return false
@@ -75,10 +89,10 @@ func blocker(user: Combatant, id: String, have: int, point: Vector2, target: Com
 		return "requirement"
 	if effect(id) == "flor" and (target == null or not target.objeto or target.aceita.is_empty() or not target.is_alive() or target.protegido or target.side == user.side):
 		return "requirement"
-	if user.pa < cost(id):
+	if user.pa < cost(id, user):
 		return "no_pa"
 	var reach := maxf(user.pos.distance_to(point) - user.radius - (target.radius if target else 0.0), 0.0)
-	if reach > range_px(id):
+	if reach > range_px(id, user):
 		return "out_of_range"
 	if not Pathfinder.has_line_of_sight(user.pos, point, walls):
 		return "no_line_of_sight"
@@ -93,7 +107,7 @@ func use(user: Combatant, id: String, have: int, point: Vector2, target: Combata
 	if out.reason != "":
 		return out
 	out.ok = true
-	user.pa -= cost(id)
+	user.pa -= cost(id, user)
 	var p := params(id)
 	match effect(id):
 		"sinalizador":
