@@ -8034,6 +8034,8 @@
      "add"
     ]
    },
+   "requer": "fazenda_limpa",
+   "texto_antes": "O poço antigo desce para o escuro, mas há gente armada no pátio. Primeiro é preciso limpar a fazenda.",
    "texto": "O poço antigo desce para o escuro. Uma corda presa na borda some lá embaixo.",
    "provisorio": true,
    "essencial": true,
@@ -8105,7 +8107,7 @@
     0,
     -30
    ],
-   "texto": "Na prateleira do celeiro, entre ferramentas, sacos de fertilizante abertos e um frasco de agrotóxico com a caveira no rótulo. As mesmas marcas das pétalas da praça.",
+   "texto": "Na prateleira do celeiro, entre ferramentas, sacos de fertilizante abertos e um frasco de agrotóxico com a caveira no rótulo. O grupo leva os dois: isso pode ajudar.",
    "provisorio": true,
    "da": [
     {
@@ -8130,7 +8132,7 @@
     0,
     -30
    ],
-   "texto": "Um balde amarrado na manivela do poço. A água lá de baixo corre fria; o grupo enche o balde.",
+   "texto": "Um balde amarrado na manivela do poço. A água lá de baixo corre fria; o grupo enche o balde. Isso pode ajudar.",
    "provisorio": true,
    "da": [
     {
@@ -8177,17 +8179,24 @@
    "apos": "poco",
    "tipo": "ir",
    "para": "cripta",
-   "texto": "O grupo desce pela corda do poço."
+   "texto": "O grupo desce pela corda do poço.",
+   "marca": "poco_descido",
+   "confirmar": {
+    "texto": "Depois do poço não há volta. O grupo já procurou tudo o que precisava?",
+    "sim": "Descer",
+    "nao": "Ainda não"
+   }
   }
  ],
  "zonas": [],
  "inimigos": [
   {
-   "tipo": "atirador",
+   "tipo": "cultista",
    "pos": [
     512.0,
     563.2
    ],
+   "grupo": "patio",
    "provisorio": true
   },
   {
@@ -8196,21 +8205,42 @@
     1049.6,
     640.0
    ],
+   "grupo": "patio",
    "provisorio": true
   },
   {
-   "tipo": "atirador",
+   "tipo": "cultista",
    "pos": [
     908.8,
     870.4
    ],
+   "grupo": "patio",
    "provisorio": true
   }
  ],
  "objetivos": [
   {
-   "texto": "Investigar o celeiro",
-   "pista": "poco"
+   "texto": "Limpar a fazenda",
+   "pistas": [],
+   "marca": "fazenda_limpa",
+   "provisorio": true,
+   "opcionais": [
+    "prateleira_insumos",
+    "balde_poco",
+    "bau_celeiro",
+    "caixote_ferramentas"
+   ]
+  },
+  {
+   "texto": "Descer o poço",
+   "marca": "poco_descido",
+   "trancado": true,
+   "provisorio": true
   }
- ]
+ ],
+ "grupos": {
+  "patio": {
+   "marca": "fazenda_limpa"
+  }
+ }
 }

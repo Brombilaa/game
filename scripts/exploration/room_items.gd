@@ -20,7 +20,7 @@ func available() -> Array[String]:
 		return out
 	for id in room.item_rules.combat_items():
 		if room.inventory.count(id) > 0 and (room.player == null or room.item_rules.can_throw(room.player, id)):
-			out.append(id)  # o coquetel só aparece na barra do Fernando
+			out.append(id)
 	return out
 
 
@@ -34,7 +34,7 @@ func use(id: String) -> void:
 		_reject("requirement", "Sem %s na mochila" % name)
 		return
 	if not room.item_rules.can_throw(user, id):
-		_reject("requirement", "Só o Fernando arremessa o %s" % name.to_lower())
+		_reject("requirement", "%s não pode usar o %s" % [user.name, name.to_lower()])
 		return
 	var walls := room._sight_blockers()
 	var target: Combatant = null
