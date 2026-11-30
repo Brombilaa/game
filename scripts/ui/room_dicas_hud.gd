@@ -10,10 +10,13 @@ const BOTTOM_COMBAT := 462.0  # acima da barra de ações
 const FONT := 10
 const PISTA_PERTO := 260.0  # mesma distância em que a bolinha da pista ganha o anel
 const INIMIGO_FATOR := 1.6  # a dica de agachar aparece um pouco antes de o inimigo perceber (provisório)
+const OCIOSO_S := 8.0  # segundos parado na vez do jogador até sugerir passar a vez (provisório)
 const INK := Color(0.96, 0.94, 0.9)
 const DIM := Color(0.58, 0.57, 0.55)
 
 var room: TestRoom
+var _ociosa_key := ""
+var _ociosa_desde := 0
 
 
 func _init(owner_room: TestRoom) -> void:
@@ -36,7 +39,15 @@ func visivel() -> bool:
 func contexto() -> Dictionary:
 	var ctx := {"combate": room.mode == TestRoom.Mode.COMBAT, "pista": false, "inimigo": false}
 	if ctx["combate"]:
+		ctx["ocioso"] = _ocioso()
 		return ctx
+	ctx["grupo"] = room.party.size() >= 2
+	var luz = room.get("luz_dinamica")
+	ctx["noite"] = luz != null and luz.noturno
+	var arma: Dictionary = room.player.weapon
+	var tam := int(arma.get("mag_size", 0))
+	if tam > 0 and room.inventory.count(room.ammo_item(str(arma["id"]))) > 0:
+		ctx["pente_baixo"] = int(room.player.mag.get(str(arma["id"]), 0)) * 3 <= tam
 	var cena = room.get("scenario")
 	if cena != null:
 		for cid in cena.clues:
@@ -49,6 +60,18 @@ func contexto() -> Dictionary:
 				ctx["inimigo"] = true
 				break
 	return ctx
+
+
+# Verdadeiro quando o jogador está na vez, com PA, e não mexe em nada (PA e unidade iguais) há OCIOSO_S segundos.
+func _ocioso() -> bool:
+	if not room._player_ready():
+		_ociosa_key = ""
+		return false
+	var key := "%d:%d" % [room.player.get_instance_id(), room.player.pa]
+	if key != _ociosa_key:
+		_ociosa_key = key
+		_ociosa_desde = Time.get_ticks_msec()
+	return room.player.pa > 0 and (Time.get_ticks_msec() - _ociosa_desde) / 1000.0 >= OCIOSO_S
 
 
 func _draw_dica(font: Font, to_world: Transform2D) -> void:

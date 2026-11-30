@@ -31,6 +31,7 @@ func _switch_to(m: Combatant) -> void:
 	if room.moving_unit == room.player:
 		room.path = PackedVector2Array()
 		room.moving_unit = null
+	Dicas.marcar("trocar")
 	room.pending_door = false
 	room.follow_paths.erase(m)
 	room.unlinked.erase(m)  # o novo líder volta à corrente
