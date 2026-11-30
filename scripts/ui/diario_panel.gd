@@ -382,6 +382,7 @@ func abrir() -> void:
 	if open:
 		return
 	open = true
+	Dicas.marcar("diario")
 	sel = 0  # a última descoberta
 	sel_pagina = maxi(DiarioMiguel.secoes().size() - 1, 0)  # o relato abre no lugar mais recente
 	var caixa: Variant = room.get("caixa") if room != null else null

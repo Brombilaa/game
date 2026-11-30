@@ -250,6 +250,7 @@ func activate(k: int) -> bool:
 	var n := _action_slots().size()
 	if k < 0 or k >= n:
 		return false
+	Dicas.marcar("barra")
 	var rid := ritual_at(k, n)
 	var iid := item_at(k)
 	if rid != "":

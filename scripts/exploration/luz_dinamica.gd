@@ -91,6 +91,7 @@ func _criar_lanterna() -> void:
 
 func alternar() -> void:
 	ligada = not ligada
+	Dicas.marcar("lanterna")
 
 
 # Clarão do disparo: luz quente curta em volta da arma.

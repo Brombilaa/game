@@ -10,6 +10,13 @@ const PASSOS: Array[Dictionary] = [
 	{"id": "examinar", "antes": "Clique em um ponto brilhante para examinar.", "tecla": "", "depois": ""},
 	{"id": "agachar", "antes": "Aperte", "tecla": "C", "depois": "para agachar e ser menos notado."},
 	{"id": "atacar", "antes": "Clique em um inimigo para atacar.", "tecla": "", "depois": ""},
+	# Ampliação (Léo, 30/11/2026). Textos, ordem e gatilhos provisórios.
+	{"id": "barra", "antes": "Use as teclas", "tecla": "1 a 9", "depois": "para as ações da barra."},
+	{"id": "passar", "antes": "Sem o que fazer? Aperte", "tecla": "Espaço", "depois": "para passar a vez."},
+	{"id": "trocar", "antes": "Aperte", "tecla": "Tab", "depois": "para trocar de personagem."},
+	{"id": "recarregar", "antes": "Pente baixo:", "tecla": "G", "depois": "recarrega e Q troca de arma."},
+	{"id": "lanterna", "antes": "Aperte", "tecla": "L", "depois": "para ligar a lanterna."},
+	{"id": "diario", "antes": "Aperte", "tecla": "J", "depois": "para abrir o diário e rever as pistas."},
 ]
 
 static var feitas: Dictionary = {}
@@ -48,6 +55,24 @@ static func atual(ctx: Dictionary) -> Dictionary:
 					return p
 			"atacar":
 				if em_combate:
+					return p
+			"barra":
+				if em_combate and feitas.has("atacar"):
+					return p
+			"passar":
+				if em_combate and ctx.get("ocioso", false):
+					return p
+			"trocar":
+				if not em_combate and ctx.get("grupo", false):
+					return p
+			"recarregar":
+				if not em_combate and ctx.get("pente_baixo", false):
+					return p
+			"lanterna":
+				if not em_combate and ctx.get("noite", false):
+					return p
+			"diario":
+				if not em_combate and feitas.has("examinar"):
 					return p
 	return {}
 

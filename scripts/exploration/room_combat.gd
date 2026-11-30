@@ -302,6 +302,7 @@ func _after_player_action() -> void:
 
 func _player_pass() -> void:
 	if room._player_ready():
+		Dicas.marcar("passar")
 		room.turns.pass_turn()
 
 
@@ -316,6 +317,7 @@ func _swap_weapon() -> void:
 		if not room.turns.spend(room.player, int(room.cfg.regra("custo_trocar_arma_pa", 1))):
 			_reject("no_pa")
 			return
+	Dicas.marcar("recarregar")
 	room.gear[room.player]["secundaria"] = room.gear[room.player]["principal"]
 	room.gear[room.player]["principal"] = id
 	room.player.weapon = room.cfg.weapon(id)
@@ -339,6 +341,7 @@ func _reload() -> void:
 	if stock <= 0:
 		_reject("no_reserve")
 		return
+	Dicas.marcar("recarregar")
 	if room.mode == TestRoom.Mode.COMBAT:
 		if not room._player_ready():
 			return
