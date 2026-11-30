@@ -121,6 +121,31 @@ class Costura extends Control:
 				draw_line(a.lerp(b, float(i) / n), a.lerp(b, (i + 0.55) / n), Color(0.84, 0.67, 0.43, 0.55), 1.2)
 
 
+class Borrao extends Control:  # espaço em branco com uma mancha borrada: algo a escrever que o grupo ainda não descobriu (Léo, 30/11)
+	var semente := 0
+	static var _tex: GradientTexture2D
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 34)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		if _tex == null:
+			var g := Gradient.new()
+			g.colors = PackedColorArray([Color(0.243, 0.141, 0.078, 0.5), Color(0.243, 0.141, 0.078, 0.0)])
+			_tex = GradientTexture2D.new()
+			_tex.gradient = g
+			_tex.fill = GradientTexture2D.FILL_RADIAL
+			_tex.fill_from = Vector2(0.5, 0.5)
+			_tex.fill_to = Vector2(1.0, 0.5)
+			_tex.width = 64
+			_tex.height = 64
+		var largura := 120.0 + float(semente % 5) * 14.0
+		var cx := size.x * 0.5
+		for k in 4:  # várias manchas moles lado a lado parecem uma palavra borrada
+			var r := Rect2(Vector2(cx - largura * 0.5 + k * largura * 0.22, size.y * 0.5 - 13), Vector2(largura * 0.42, 26))
+			draw_texture_rect(_tex, r, false)
+		draw_line(Vector2(cx - largura * 0.6, size.y - 6), Vector2(cx + largura * 0.6, size.y - 6), Color(0.243, 0.141, 0.078, 0.18), 1.0)
+
+
 class Dobra extends Control:  # sombra da lombada, escurecendo para o meio do caderno
 	var esquerda := true
 	func _draw() -> void:
@@ -682,6 +707,10 @@ func _atualizar_pistas() -> void:
 	_vazio.visible = itens.is_empty()
 	for i in itens.size():
 		_lista.add_child(_botao(i, itens[i]))
+	for k in _pendentes():  # pistas essenciais deste lugar ainda não descobertas: só um borrão, sem nome (Léo, 30/11)
+		var b := Borrao.new()
+		b.semente = k * 7 + 3
+		_lista.add_child(b)
 	var tem := not itens.is_empty()
 	_titulo_det.visible = tem
 	_lugar_det.visible = tem
@@ -705,6 +734,17 @@ func _atualizar_pistas() -> void:
 	var obj := Diario.objetivo_atual(room._objectives()) if room != null else ""
 	_obj.text = "PRÓXIMO OBJETIVO: " + obj if obj != "" else "Sem objetivo no momento."
 	_mancha(_dir, SANGUE, Vector2(_dir.size.x - 88, 8), 60, 70.0, 0.45)
+
+
+# Quantas pistas essenciais do lugar atual o grupo ainda não examinou (cada uma vira um borrão na lista).
+func _pendentes() -> int:
+	if room == null or not ("scenario" in room) or room.scenario == null:
+		return 0
+	var n := 0
+	for cid in room.scenario.clues:
+		if room.scenario.clues[cid].get("essencial", false) and not room.seen_clues.has(cid):
+			n += 1
+	return n
 
 
 func _botao(i: int, e: Dictionary) -> Button:
