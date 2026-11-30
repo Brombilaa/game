@@ -52,6 +52,7 @@ var dialog_clue := ""
 var dialog_paginas: Array = []  # pista com várias imagens (as 7 fichas): o clique vira a página até a última
 var dialog_pg := 0
 var dialog_base := ""
+var dica_pista := DicaPista.new()  # dica falada quando o jogador não acha pista essencial (Léo, 30/11)
 var falas: FalasSoltas  # quando o grupo fala sozinho na exploração (Léo, 15/11)
 var caixa: CaixaFala  # falas curtas com retrato depois das pistas (Léo, modelo C, 15/11)
 var dialog_text: Label
@@ -1019,11 +1020,16 @@ func _rotulo_pista(at: Vector2, texto: String) -> void:
 	draw_string(font, r.position + Vector2(8.0, 16.0), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.93, 0.89, 0.8))
 
 
-# Léo (13/11): o objeto respira um brilho dourado fraco (mais forte com o grupo perto); com o mouse em cima o brilho
-# abre, ganha borda branca e o rótulo "Examinar". A pista ainda bloqueada não brilha e o rótulo avisa.
+# Léo (13/11): o objeto respira um brilho dourado; com o mouse em cima o brilho abre, ganha borda branca e o rótulo "Examinar".
+# Léo (30/11): o realce é FIXO e mais forte (brilho bem visível e uma borda branca fina sempre ligada, mais forte com o grupo perto)
+# para ninguém perder pista em cenário escuro. A pista ainda bloqueada não brilha e o rótulo avisa.
+const BRILHO_FIXO := 0.34  # provisório
+const BRILHO_FIXO_PERTO := 0.46
+const BORDA_FIXA := 0.3
 func _pista_brilho(cid: String, malhas: Array, at: Vector2, ativa: bool, locked: bool, perto: bool, pulse: float) -> void:
-	var base := 0.0 if locked else (0.16 + 0.12 * pulse if perto else 0.07 + 0.06 * pulse)
-	world3d.destacar(cid, malhas, 1.0 if ativa else 0.0, 0.5 if ativa else base)
+	var base := 0.0 if locked else (BRILHO_FIXO_PERTO + 0.12 * pulse if perto else BRILHO_FIXO + 0.1 * pulse)
+	var borda := 1.0 if ativa else (0.0 if locked else BORDA_FIXA)
+	world3d.destacar(cid, malhas, borda, 0.5 if ativa else base)
 	if ativa:
 		_rotulo_pista(at, "Examinar" if not locked else "Ainda não")
 
@@ -1267,6 +1273,10 @@ func _falas_soltas(delta: float) -> void:
 	var f := falas.tick(delta, livre, seen_clues)
 	if not f.is_empty():
 		caixa.sequencia(f["falas"], true)
+		return
+	var d := dica_pista.tick(delta, livre and not caixa.ocupada, scenario, seen_clues)
+	if not d.is_empty():
+		caixa.sequencia(d, true)
 
 
 signal teste_escolhido(escolha: Dictionary)
