@@ -24,6 +24,7 @@ extends Node
 #   sangue   {"em": ator, "qtd": n, "altura": px}                    respingos
 #   poca     {"em": ator, "tamanho": m}                              poça de sangue que cresce no chão
 #   surgir   {"id": nome, "tipo": "criatura_sangue", "pos": [x, y]}  criatura que só existe na cena
+#   entrar   {"quem": npc}                                           NPC oculto do cenário ("oculto": true) aparece
 #   sumir    {"quem": ator}                                          tira o ator da cena (NPC ou criatura da cena)
 #   dar      {"itens": [{"item": id, "qtd": n}]}                     o grupo recebe itens na mochila (aviso "Achou: ...")
 #   marca    {"id": nome}                                            Missao1.marcar
@@ -167,6 +168,8 @@ func _executar(p: Dictionary) -> void:
 		"surgir":
 			var c: Combatant = room.cena_surgir(str(p.get("tipo", "criatura_sangue")), _vec(p["pos"]))
 			_surgidos[str(p["id"])] = c
+		"entrar":
+			room.cena_entrar(_ator(p["quem"]))
 		"sumir":
 			room.cena_sumir(_ator(p["quem"]))
 		"dar":
@@ -245,7 +248,12 @@ func _ir(p: Dictionary) -> void:
 	var perto := float(p.get("perto", 0.0))
 	if perto > 0.0 and de.distance_to(ate) > perto:
 		ate = ate + (de - ate).normalized() * perto
+	var fora_antes: bool = quem is String and room.npc_fora.has(quem)
+	if quem is String:
+		room.npc_fora[quem] = true  # o próprio NPC não bloqueia o caminho dele
 	var rota: PackedVector2Array = room.pathfinder.find_path(de, ate, room._obstacles(quem if quem is Combatant else null, false), 12.0)
+	if quem is String and not fora_antes:
+		room.npc_fora.erase(quem)
 	if rota.is_empty():
 		rota = PackedVector2Array([de, ate])
 	rota.remove_at(0)

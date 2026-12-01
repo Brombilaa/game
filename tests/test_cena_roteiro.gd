@@ -5,9 +5,9 @@ extends SceneTree
 #   godot --headless --path . -s tests/test_cena_roteiro.gd
 
 var failures := 0
-const PASSOS := ["cinema", "camera", "andar", "olhar", "anim", "cair", "fala", "legenda", "esperar", "tremor", "flash", "saltar", "choque",
+const PASSOS := ["cinema", "entrar", "camera", "andar", "olhar", "anim", "cair", "fala", "legenda", "esperar", "tremor", "flash", "saltar", "choque",
 	"sangue", "poca", "surgir", "sumir", "marca", "dialogo", "estado", "acordar", "perguntas", "ir", "dar"]
-const ATORES := ["caio", "leticia", "Fernando", "Nikolai", "Miguel", "lider", "inimigo:0", "inimigo:1", "tristan", "mark", "julia", "medico", "geraldo"]
+const ATORES := ["caio", "leticia", "Fernando", "Nikolai", "Miguel", "lider", "inimigo:0", "inimigo:1", "tristan", "mark", "julia", "medico", "geraldo", "ghular"]
 
 
 func _initialize() -> void:
