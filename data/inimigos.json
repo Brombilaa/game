@@ -131,9 +131,9 @@
     "precisao": 0,
     "defesa": 0.0,
     "ataques": [
-      "tiro_atirador"
+      "faca_cultista"
     ],
-    "comportamento": "atirador",
+    "comportamento": "cerca",
     "elemento": null,
     "resistencias": [],
     "fraquezas": [],
@@ -151,7 +151,7 @@
         "chance": 1.0
       }
     ],
-    "_comment": "Léo (26/11): Roberto é um homem, sem afinidades; a resistência a corpo a corpo era invenção e saiu."
+    "_comment": "Léo (26/11): Roberto é um homem, sem afinidades; a resistência a corpo a corpo era invenção e saiu. Léo (01/12): ataca de faca/adaga (corpo a corpo), não atira."
   },
   {
     "id": "dama_sangue",
