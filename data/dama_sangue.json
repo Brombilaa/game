@@ -51,6 +51,16 @@
      "mecanica": "agrotoxico", "aceita": ["agrotoxico"], "pv": 1, "dica": "A flor vermelha murcha em contato com o agrotóxico.", "lembrete": {"quem": "nikolai", "itens": ["agrotoxico"], "texto": "O agrotóxico do celeiro. Aquela flor vermelha não vai gostar disso."},
      "perde": {"resistencias": true}, "nasce_aberta": true, "provisorio": true}
   ],
+  "diario_flores": {
+    "_comment": "Anotações FLORES do diário (Léo, 01/12/2026: gostou da sugestão das anotações com o nome 'Flores', sem 'da Dama', e da opção 3). Cada flor é anotada quando alguma das pistas dela entra no diário (ids de data/cenarios; as fichas 1 a 6 são as inspeções de ficha_desaparecidos). Flor anotada ganha o rótulo da resposta sobre ela na luta, desde o começo, mesmo fechada. Pistas, textos e rótulos PROVISÓRIOS do Claude.",
+    "laranja": {"pistas": ["ficha_desaparecidos_4"], "rotulo": "LÂMINA", "titulo": "Flor laranja: só corte", "texto": "Ficha do Ramiro Turi: flores alaranjadas cortadas junto ao símbolo. A laranja deve murchar com o corte de uma lâmina."},
+    "azul": {"pistas": ["ficha_desaparecidos_2"], "rotulo": "ENERGIA", "titulo": "Flor azul: energia", "texto": "Ficha da Jurema Couto: pétalas azuis no painel elétrico, em contato com fios ativos. A azul deve murchar com energia, elétrica ou paranormal."},
+    "amarela": {"pistas": ["ficha_desaparecidos_3", "pagina_caladenia_flavum"], "rotulo": "FOGO", "titulo": "Flor amarela: fogo", "texto": "Ficha do Marcos Paixão (brasa e cinzas ainda quentes) e a página da Caladenia flavum: a amarela murcha com calor. Fogo ou explosivo."},
+    "rosa": {"pistas": ["ficha_desaparecidos_5", "prateleira_insumos"], "rotulo": "FERTILIZANTE", "titulo": "Flor rosa: fertilizante", "texto": "Ficha da Ruth Santos: sacos de fertilizante abertos e pétalas rosas. A rosa murcha com fertilizante."},
+    "roxa": {"pistas": ["ficha_desaparecidos_1", "pagina_caladenia_purpura"], "rotulo": "BULBO ROXO", "titulo": "Flor roxa: Bravo purpulis", "texto": "Ficha do Bruno Rouxinol (Caladenia purpura) e a página do necrotério: a roxa murcha em contato com Bravo purpulis, a flor roxa que nasce entre pedras magmáticas."},
+    "verde": {"pistas": ["ficha_desaparecidos_6", "pagina_caladenia_viridis"], "rotulo": "ÁGUA", "titulo": "Flor verde: água", "texto": "Ficha da Selena Schaefer (torneira aberta, pétalas murchas de Caladenia viridis) e a página do necrotério: a verde murcha molhada por água corrente."},
+    "vermelha": {"pistas": ["prateleira_insumos"], "rotulo": "AGROTÓXICO", "titulo": "Flor vermelha: agrotóxico", "texto": "Na prateleira do celeiro, o agrotóxico com a caveira no rótulo: as mesmas marcas das pétalas da praça. A vermelha murcha com agrotóxico."}
+  },
   "habilidades": {
     "_comment": "Números PROVISÓRIOS do Claude (roteiro, 20/11). Sem testes de resistência: área acerta todos no raio; a defesa (colete) reduz o dano como sempre. Distâncias em metros.",
     "visao_macabra": {"nome": "Visão Macabra", "alvo": "um", "alcance_m": 8, "san": 4},

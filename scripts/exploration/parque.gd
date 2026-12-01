@@ -1475,6 +1475,7 @@ func _close_dialog() -> void:
 		room_combat._san_report({player: san.clue_read(player, {"perda_san": c["perda_san"]} if c["perda_san"] > 0 else c)}, "lê a pista")
 	var achou := collect_items(c["da"])
 	var fraq := Fraquezas.ao_examinar(rules.cfg.game_data, cid)  # a pista ensina uma fraqueza ou resistência
+	fraq.append_array(Flores.ao_examinar())  # ou a resposta de uma das flores da luta final (anotações Flores)
 	if not fraq.is_empty():
 		hud.show_notice(((achou + " · ") if achou != "" else "") + "Diário: " + ", ".join(fraq))
 	var falas := CaixaFala.falas_da_pista(scenario.id, cid)

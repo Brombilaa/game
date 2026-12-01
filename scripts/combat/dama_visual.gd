@@ -179,6 +179,9 @@ func _sync_flor(f: Dictionary) -> void:
 	if cab and estado == "aberta":
 		var k := 1.0 + (0.12 * sin(_tempo * 5.0 + float(f["indice"])) if vuln else 0.0)
 		cab.scale = Vector3.ONE * k
+	var resposta: Node3D = no.get_node_or_null("resposta")
+	if resposta:
+		resposta.visible = estado != "murcha"
 	var aura: Node3D = no.get_node_or_null("aura")
 	if aura:
 		aura.visible = vuln
@@ -230,6 +233,22 @@ func _criar_flor(f: Dictionary) -> Node3D:
 			var bulbo := _peca(_esfera(0.17, 0.42), _mat(cor, 2.2, true), Vector3(0, 0.1, 0))
 			bulbo.name = "petala0"
 			cab.add_child(bulbo)
+	# resposta da flor, se o grupo a descobriu (anotações Flores do diário): rótulo sobre ela, desde o começo
+	var resposta := Flores.rotulo(str(f["dados"]["id"]))
+	if resposta != "":
+		var rot := Label3D.new()
+		rot.name = "resposta"
+		rot.text = resposta
+		rot.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		rot.no_depth_test = true
+		rot.fixed_size = false
+		rot.pixel_size = 0.006
+		rot.font_size = 48
+		rot.outline_size = 14
+		rot.modulate = Color(1, 0.97, 0.88)
+		rot.outline_modulate = Color(cor.r * 0.4, cor.g * 0.4, cor.b * 0.4, 1)
+		rot.position = Vector3(0, 0.85, 0)
+		n.add_child(rot)
 	# aura de vulnerável: anel no chão (A e B) ou luz da cor (C)
 	if estilo == "C":
 		var luz := OmniLight3D.new()
