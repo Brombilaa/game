@@ -330,7 +330,11 @@ func _draw_unit(u: Combatant) -> void:
 			room.draw_string(ThemeDB.fallback_font, at + Vector2(-22, -CharacterSheet.HEIGHT - 14), "CAÍDO", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 0.4, 0.4))
 	else:
 		var variant := room._enemy_variant(i)
-		if variant == TestRoom.CREATURE_VARIANT:
+		if variant == "roberto" and not room._draw_roberto3d(u, at, walking):
+			variant = "atirador"  # sem o modelo 3D: a figura do atirador, como antes
+		if variant == "roberto":
+			pass
+		elif variant == TestRoom.CREATURE_VARIANT:
 			room._draw_creature(u, at, walking, room.walk_dist.get(u, 0.0))
 		elif room.enemy_sheets.has(variant):
 			var frames: Array = CharacterSheet.WALK_FRAMES if walking else CharacterSheet.IDLE_FRAMES

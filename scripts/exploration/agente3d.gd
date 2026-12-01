@@ -29,6 +29,12 @@ const MODELOS := {
 	# (leticia.res, tools/mixamo_biblioteca.gd -- leticia); textura de 1024 px no mesmo acabamento de PC antigo dos outros.
 	"leticia3d": {"modelo": "res://assets/3d/personagens/leticia.fbx", "biblioteca": "res://assets/3d/animacoes/leticia.res",
 		"textura": "res://assets/3d/personagens/leticia_textura.tga", "altura": 2.017},
+	# Roberto Ghular (Léo, 01/12): farda (delegacia) e manto (cripta), riggados no Blender com o mesmo esqueleto;
+	# animações sem arma de fogo (roberto.res). Textura de 1024 px no ajuste de cor A.
+	"roberto_policial3d": {"modelo": "res://assets/3d/personagens/roberto_policial.fbx", "biblioteca": "res://assets/3d/animacoes/roberto.res",
+		"textura": "res://assets/3d/personagens/roberto_policial_textura.png", "altura": 2.2},
+	"roberto_cultista3d": {"modelo": "res://assets/3d/personagens/roberto_cultista.fbx", "biblioteca": "res://assets/3d/animacoes/roberto.res",
+		"textura": "res://assets/3d/personagens/roberto_cultista_textura.png", "altura": 2.2},
 	# Léo, 08/11: Criatura e Caio no mesmo nível do Nikolai e do Fernando. Textura A (aprovada em 05/11); 2,0 m contra 1,8 m dos agentes.
 	"criatura": {"modelo": "res://assets/3d/personagens/criatura.fbx", "biblioteca": "res://assets/3d/animacoes/criatura.res",
 		"textura": "res://assets/3d/personagens/criatura_textura.png", "altura": 2.45},
@@ -128,7 +134,14 @@ func _init(pasta: String) -> void:
 	var primeiro := true
 	for m in modelo.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
-		var b := modelo.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb() if mi.is_inside_tree() else mi.transform * mi.get_aabb()
+		# Transformação até o modelo, somando os pais (o Roberto, exportado do Blender, tem o nó do esqueleto em escala 100).
+		var tr := mi.transform
+		var pai := mi.get_parent()
+		while pai != null and pai != modelo:
+			if pai is Node3D:
+				tr = (pai as Node3D).transform * tr
+			pai = pai.get_parent()
+		var b := tr * mi.get_aabb()
 		caixa = b if primeiro else caixa.merge(b)
 		primeiro = false
 	var k: float = info.get("altura", ALTURA) / maxf(caixa.size.y, 0.000001)

@@ -1,5 +1,5 @@
 {
-	"_nota": "O delegado Roberto Ghular chega depois de o grupo mexer na agenda dele (roteiro 'O Delegado Ghular chega'; Léo 20/11): fingido, simpático, o 'tio do pavê'; não deixa transparecer que é o chefe do culto. Depois toca a mensagem da Letícia na caixa postal, que manda o grupo à biblioteca, ao necrotério e à casa do Velho Geraldo (os três, em qualquer ordem; os dois últimos entraram em 22/11). Falas provisórias do Claude a partir dos textos do Léo (Larissa virou Letícia).",
+	"_nota": "O delegado Roberto Ghular chega depois de o grupo mexer na agenda dele (roteiro 'O Delegado Ghular chega'; Léo 20/11): fingido, simpático, o 'tio do pavê'; não deixa transparecer que é o chefe do culto. Depois toca a mensagem da Letícia na caixa postal, que manda o grupo à biblioteca, ao necrotério e à casa do Velho Geraldo (os três, em qualquer ordem; os dois últimos entraram em 22/11). Falas provisórias do Claude a partir dos textos do Léo (Larissa virou Letícia). Léo (01/12): o Roberto de farda (modelo 3D) entra pela porta, vai até o grupo e sai depois da conversa.",
 	"passos": [
 		{
 			"faz": "cinema",
@@ -11,6 +11,22 @@
 			"faz": "legenda",
 			"texto": "Lá fora, um carro estaciona. Passos na recepção.",
 			"tempo": 2.2
+		},
+		{
+			"faz": "entrar",
+			"quem": "ghular"
+		},
+		{
+			"faz": "andar",
+			"quem": "ghular",
+			"ate": "lider",
+			"perto": 110,
+			"vel": 240
+		},
+		{
+			"faz": "olhar",
+			"quem": "lider",
+			"para": "ghular"
 		},
 		{
 			"faz": "dialogo",
@@ -42,9 +58,23 @@
 			]
 		},
 		{
+			"faz": "andar",
+			"quem": "ghular",
+			"ate": [
+				720.0,
+				1600.0
+			],
+			"vel": 240,
+			"junto": true
+		},
+		{
 			"faz": "legenda",
 			"texto": "O delegado sai. O carro dele parte.",
 			"tempo": 2.0
+		},
+		{
+			"faz": "sumir",
+			"quem": "ghular"
 		},
 		{
 			"faz": "dialogo",

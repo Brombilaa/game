@@ -836,6 +836,11 @@ func _enemy_variant(i: int) -> String:
 	return ENEMY_VARIANTS[i % ENEMY_VARIANTS.size()]
 
 
+# Modelo 3D do Roberto Ghular (parque.gd/local3d.gd trocam); false = desenha a figura de sempre.
+func _draw_roberto3d(_u: Combatant, _at: Vector2, _walking: bool) -> bool:
+	return false
+
+
 # --- Repasses ------------------------------------------------------------------
 # Cada função abaixo mora no módulo indicado. Ficam aqui com o mesmo nome e assinatura porque o parque, o
 # local3d, os painéis e os testes as chamam ou as trocam (override); "override" marca as que as áreas trocam.

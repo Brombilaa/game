@@ -14,6 +14,7 @@ var extended_pos := Vector2.ZERO  # canto da imagem estendida, em px do fundo
 var screen_scale := Vector2.ZERO  # px de tela por unidade da sala, em x e em y
 var party_start: Array[Vector2] = []
 var npcs := {}  # id -> posição
+var npcs_ocultos: Array[String] = []  # NPCs que só aparecem quando uma cena os chama ("oculto": true)
 var colliders := {}  # id -> Rect2
 var clues := {}  # id -> {"pos", "raio", "ordem", "texto", ...}
 var triggers := {}  # id -> gatilho
@@ -143,6 +144,8 @@ func _parse(data: Dictionary) -> void:
 		party_start.append(_vec(p))
 	for n in start.get("npcs", []):
 		npcs[n["id"]] = _vec(n["pos"])
+		if n.get("oculto", false):
+			npcs_ocultos.append(str(n["id"]))
 	for c in data.get("colisoes", []):
 		var r: Array = c["rect"]
 		var rect := Rect2(r[0], r[1], r[2], r[3])

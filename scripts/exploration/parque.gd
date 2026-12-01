@@ -11,10 +11,11 @@ const SCENARIO_ID := "parque"
 const BOUNDS_PAD := 64.0  # espessura das paredes invisíveis na borda do plano
 const BIG_PROPS := ["van", "lago", "lago_2", "lago_3", "lago_4", "arvore", "mata_1", "mata_2", "arbusto_4"]  # paredes: bloqueiam também a visão (Léo: van e arbustos atrás da árvore)
 const NPC_RADIUS := 14.0
-const NPC_NAMES := {"caio": "Caio", "leticia": "Letícia", "tristan": "Tristan", "mark": "Mark", "julia": "Júlia", "medico": "Socorrista", "geraldo": "Geraldo"}
+const NPC_NAMES := {"caio": "Caio", "leticia": "Letícia", "tristan": "Tristan", "mark": "Mark", "julia": "Júlia", "medico": "Socorrista", "geraldo": "Geraldo", "ghular": "Ghular"}
 # Figuras provisórias. O pessoal do celeiro (Léo, 19/11) tem cores diferentes até ganhar modelo 3D.
 const NPC_COLORS := {"caio": Color("#46628a"), "leticia": Color("#885050"), "tristan": Color("#4a4d52"), "mark": Color("#5d5a3a"),
-	"julia": Color("#6a4f78"), "medico": Color("#c9c2b0"), "geraldo": Color("#7a766c")}
+	"julia": Color("#6a4f78"), "medico": Color("#c9c2b0"), "geraldo": Color("#7a766c"),
+	"ghular": Color("#3e4c5e")}
 var caio3d := IdleSheet.new("caio3d", "caio3d")  # Caio: só a animação de parado (morre no primeiro mapa)
 
 const DOT_RADIUS := 6.0  # bolinha da pista, em px do desenho
@@ -74,6 +75,8 @@ func _ready() -> void:
 	pathfinder = _novo_pathfinder()
 	scenario = Scenario.load_id(_scenario_id())
 	assert(scenario.ok(), "\n".join(scenario.errors))
+	for id in scenario.npcs_ocultos:
+		npc_fora[id] = true  # entra só quando a cena chama ("entrar")
 	room_descanso.load_points(scenario.descansos)  # a Van é o ponto de descanso (Léo, 20/11)
 	if scenario.backdrop_path != "":
 		backdrop = load(scenario.backdrop_path)
@@ -866,6 +869,13 @@ func cena_surgir(tipo: String, p: Vector2) -> Combatant:
 	return c
 
 
+# NPC oculto entra em cena (o delegado Ghular chegando à delegacia).
+func cena_entrar(quem: Variant) -> void:
+	npc_fora.erase(quem)
+	if agentes.has(quem):
+		agentes[quem].visible = true
+
+
 func cena_sumir(quem: Variant) -> void:
 	if quem is Combatant:
 		enemies.erase(quem)
@@ -903,6 +913,33 @@ func _objectives() -> Array[Dictionary]:
 # Animação da Letícia (Léo, 21/11): parada nos mapas; na cripta, no altar (Laying Nodding) até a luta com a Dama e deitada
 # (Sleeping Idle) durante a luta e na cena depois dela. Duração de cada clipe em segundos (leticia.res).
 const LETICIA_DURACAO := {"idle": 6.0, "laying_nodding": 2.83, "sleeping_idle": 6.87}
+
+
+# Roberto Ghular 3D (Léo, 01/12): farda na delegacia, manto na cripta; o mesmo esqueleto e a mesma biblioteca
+# (roberto.res, tools/mixamo_biblioteca.gd -- roberto). Duração dos laços em segundos.
+const ROBERTO_DURACAO := {"idle": 8.93, "walk": 2.33}
+# Fase do golpe na animação de corte (Stabbing): o primeiro golpe da faca.
+const ROBERTO_CORTE := 0.3
+
+
+# Roberto Ghular de manto no combate da cripta: morre e fica no chão, corta durante a mira, anda ou fica parado.
+func _draw_roberto3d(u: Combatant, at: Vector2, walking: bool) -> bool:
+	if not _modelos_3d() or not Agente3D.tem_modelo("roberto_cultista3d"):
+		return false
+	var now := Time.get_ticks_msec()
+	var anim := "walk" if walking else "idle"
+	var fase := fmod(now / 1000.0 / ROBERTO_DURACAO[anim], 1.0)
+	if not u.is_alive():
+		if nikolai_clock.get(u, {}).get("anim", "") != "death":
+			nikolai_clock[u] = {"anim": "death", "start": now}
+		anim = "death"
+		fase = minf((now - int(nikolai_clock[u]["start"])) / 1000.0 / 4.0, 0.999)  # a queda inteira em 4 s
+	else:
+		for job in fx.jobs:
+			if job["attacker"] == u:
+				anim = "attack"
+				fase = CombatFx.aim_progress(job) * ROBERTO_CORTE
+	return _model3d("roberto_cultista3d", at, anim, fase, facing8.get(u, CharacterSheet.Dir.SW))
 
 
 func _anim_leticia() -> String:
@@ -944,6 +981,16 @@ func _draw_npc(font: Font, npc_id: String) -> void:
 		drawing_key = null
 		if ok:
 			queue_redraw()  # a respiração anima
+			return
+	if npc_id == "ghular" and _modelos_3d() and Agente3D.tem_modelo("roberto_policial3d"):  # Roberto de farda (Léo, 01/12)
+		drawing_key = npc_id
+		var andando: bool = npc_andando.has(npc_id)
+		var anim := "walk" if andando else "idle"
+		var fase := fmod(Time.get_ticks_msec() / 1000.0 / ROBERTO_DURACAO[anim], 1.0)
+		var ok := _model3d("roberto_policial3d", at, anim, fase, npc_dir.get(npc_id, CharacterSheet.Dir.SE))
+		drawing_key = null
+		if ok:
+			queue_redraw()
 			return
 	draw_rect(Rect2(at + Vector2(-11, -66), Vector2(22, 60)), NPC_COLORS[npc_id])
 	draw_rect(Rect2(at + Vector2(-8, -86), Vector2(16, 18)), Color("#d6b292"))

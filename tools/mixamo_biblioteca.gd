@@ -94,7 +94,44 @@ func _escala(modelo: String, a: Animation) -> float:
 	return y / (a.track_get_key_value(t, 0) as Vector3).y
 
 
+# Roberto Ghular (Léo, 01/12): farda e manto com o mesmo esqueleto (riggado no Blender, thread "Ajustar e riggar os
+# modelos do Roberto"); as animações vêm dentro do próprio FBX (ações do Blender), sem arma de fogo. Uma biblioteca só
+# serve as duas versões:
+#   godot --headless --path . -s tools/mixamo_biblioteca.gd -- roberto
+const SAIDA_ROBERTO := "res://assets/3d/animacoes/roberto.res"
+const MODELO_ROBERTO := "res://assets/3d/personagens/roberto_policial.fbx"
+const NOMES_ROBERTO := {"idle": "parado", "walk": "andar", "walk_slow": "andar_lento", "run": "correr", "attack": "corte",
+	"hit": "dano", "death": "morte", "lying": "deitado", "pickup_object": "pegar"}
+const LACO_ROBERTO := ["idle", "walk", "walk_slow", "run", "lying"]
+
+
+func _biblioteca_roberto() -> void:
+	var cena: Node = (load(MODELO_ROBERTO) as PackedScene).instantiate()
+	var ap: AnimationPlayer = cena.find_children("*", "AnimationPlayer", true, false)[0]
+	var lib := AnimationLibrary.new()
+	for nome in NOMES_ROBERTO:
+		var origem := ""
+		for n in ap.get_animation_list():
+			if String(n).ends_with("|" + NOMES_ROBERTO[nome]):
+				origem = n
+		var a: Animation = ap.get_animation(origem).duplicate(true)
+		for t in a.get_track_count():  # "roberto_policial_rig/Skeleton3D:osso" -> "Skeleton3D:osso" (raiz = pai do esqueleto)
+			var caminho := String(a.track_get_path(t))
+			a.track_set_path(t, NodePath(caminho.substr(caminho.find("Skeleton3D:"))))
+		a.loop_mode = Animation.LOOP_LINEAR if nome in LACO_ROBERTO else Animation.LOOP_NONE
+		_zerar_quadril(a)
+		lib.add_animation(nome, a)
+		print("ok   - ", nome, " ", snappedf(a.length, 0.01), " s")
+	cena.free()
+	var err := ResourceSaver.save(lib, SAIDA_ROBERTO, ResourceSaver.FLAG_COMPRESS)
+	print("salvo " if err == OK else "ERRO ", SAIDA_ROBERTO)
+
+
 func _initialize() -> void:
+	if "roberto" in OS.get_cmdline_user_args():
+		_biblioteca_roberto()
+		quit()
+		return
 	if "leticia" in OS.get_cmdline_user_args():
 		_biblioteca_leticia()
 		return
