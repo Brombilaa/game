@@ -1,6 +1,6 @@
 class_name BalancoSim
 extends RefCounted
-# Simulador de balanceamento da missão 1 (passada de 19/11/2026, provisória até o Léo jogar).
+# Simulador de balanceamento da missão 1 (passada de 19/11/2026; encontros do parque, delegacia, fazenda e corredor reajustados em 2/12, provisórios até o Léo jogar).
 # Joga os combates da missão muitas vezes com as regras reais (CombatRules, TurnManager, fichas do GDD)
 # e mede vitória, rodadas, PV que sobram e quantos do grupo caem.
 #
