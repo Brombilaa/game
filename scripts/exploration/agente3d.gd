@@ -543,6 +543,7 @@ func _armar(metro: float) -> void:
 	var indicador := esqueleto.find_bone("mixamorig_RightHandIndex1")
 	if indicador >= 0:
 		_punho = PUNHO_MIGUEL * (esqueleto.get_bone_rest(indicador).origin.length() / metro / MAO_MIGUEL)
+	_pegada = _carregar_pegadas().get(_pasta, {})
 	if MODELOS.get(_pasta, {}).get("espada", false):
 		espada = _arma(mao, EIXO_PUNHO, Vector3.UP, metro, [], MODELO_ESPADA)
 		_pegar_espada()
@@ -580,6 +581,11 @@ var _punho := PUNHO_MIGUEL
 var _espada_golpe := false
 var _osso_mao := -1
 var _osso_ombro := -1
+# Pegada medida no Blender (Léo, 02/12: "as mãos não estão pegando corretamente na arma"): por personagem e arma, a
+# rotação de cada dedo fechado no cabo e a arma presa à mão. Sem entrada, vale o encaixe calculado abaixo.
+const PEGADA_ARQ := "res://data/pegada_armas.json"
+static var _pegadas := {}
+var _pegada := {}
 
 
 # Prende `arma` à mão com o cano/lâmina em `frente` e o topo para `topo` (espaço da mão), pondo o ponto `pega` da arma
@@ -624,6 +630,10 @@ func _ajustar_armas(golpe: bool) -> void:
 		_espada_golpe = true
 		_pegar_espada(frente, hb * Vector3.UP)
 	for f in fogo:
+		var pg: Dictionary = _pegada.get("pistola" if f[0] == pistola else "escopeta", {})
+		if not pg.is_empty():
+			_pegar_medida(f[0], pg, f[0] == pistola)
+			continue
 		var dir := frente
 		var ombro := Vector3.INF
 		if f[0] == espingarda:
@@ -637,6 +647,38 @@ func _ajustar_armas(golpe: bool) -> void:
 		if ombro != Vector3.INF and f[0].get_child_count() > 0:
 			var b := (f[0] as Node3D).transform.basis.orthonormalized()
 			(f[0].get_child(0) as Node3D).position = b.inverse() * ombro - SOLEIRA_ESCOPETA
+
+
+# Arma presa na mão como no Blender e dedos fechados no cabo.
+# Com `mirar`, o pulso gira para o cano apontar para a frente do personagem (a mão de cada animação vem num ângulo).
+func _pegar_medida(arma: Node3D, pg: Dictionary, mirar: bool) -> void:
+	var a: Array = pg["arma"]
+	var b := Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8]))
+	arma.transform = Transform3D(b, Vector3(a[9], a[10], a[11]))
+	if mirar and _osso_mao >= 0:
+		var gh := esqueleto.get_bone_global_pose(_osso_mao)
+		var cano := (gh.basis.orthonormalized() * (b.orthonormalized() * Vector3.BACK)).normalized()
+		var frente := (esqueleto.global_transform.basis.orthonormalized().inverse() * global_transform.basis.z).normalized()
+		if cano.dot(frente) < 0.9999:
+			var q := Quaternion(cano, frente)
+			var pai := esqueleto.get_bone_parent(_osso_mao)
+			var gp := esqueleto.get_bone_global_pose(pai).basis.get_rotation_quaternion() if pai >= 0 else Quaternion.IDENTITY
+			esqueleto.set_bone_pose_rotation(_osso_mao, gp.inverse() * q * gh.basis.get_rotation_quaternion())
+	if arma.get_child_count() > 0:
+		(arma.get_child(0) as Node3D).transform = Transform3D.IDENTITY
+	var dedos: Dictionary = pg["dedos"]
+	for n in dedos:
+		var i := esqueleto.find_bone(n)
+		if i >= 0:
+			var q: Array = dedos[n]
+			esqueleto.set_bone_pose_rotation(i, Quaternion(q[0], q[1], q[2], q[3]))
+
+
+static func _carregar_pegadas() -> Dictionary:
+	if _pegadas.is_empty() and FileAccess.file_exists(PEGADA_ARQ):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(PEGADA_ARQ))
+		_pegadas = d if d is Dictionary else {"_": true}
+	return _pegadas
 
 
 # Ponto onde a coronha apoia (frente do ombro direito), no espaço da mão, em metros.
