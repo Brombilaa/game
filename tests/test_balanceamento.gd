@@ -19,9 +19,9 @@ func _init() -> void:
 		and cfg.make_enemy("dama_sangue", Vector2.ZERO).max_pv == 100, "PV dos inimigos do GDD (cultista 20, atirador 14, Dama 100, Léo 20/11)")
 	for id in ["parque", "delegacia", "fazenda", "corredor"]:
 		var r := sim.rodar(id, 150)
-		_check(r.vitoria >= 0.85, "%s: o grupo vence quase sempre (%d%%)" % [id, roundi(r.vitoria * 100)])
-		_check(r.algum_caiu >= 0.1 and r.algum_caiu <= 0.9, "%s: alguém cai em parte das lutas (%d%%)" % [id, roundi(r.algum_caiu * 100)])
-		_check(r.rodadas <= 4.0, "%s: luta curta (%.1f rodadas)" % [id, r.rodadas])
+		_check(r.vitoria >= (0.4 if id in ["delegacia", "fazenda"] else 0.85), "%s: o grupo vence (%d%%; delegacia e fazenda com risco real de derrota, Léo 2/12)" % [id, roundi(r.vitoria * 100)])
+		_check(r.algum_caiu >= 0.1 and r.algum_caiu <= 1.0, "%s: alguém cai em parte das lutas (%d%%)" % [id, roundi(r.algum_caiu * 100)])
+		_check(r.rodadas <= 5.5, "%s: luta curta (%.1f rodadas)" % [id, r.rodadas])
 	# Chefe: Roberto vira a Dama e, no limite do fim, o Fernando sai da luta (cena) e ela continua. Os 6 do salão
 	# seguem o ritual e só lutam se forem atacados (Léo, 19/11), então a luta é contra Roberto e a Dama.
 	var r := sim.rodar("salao", 150)

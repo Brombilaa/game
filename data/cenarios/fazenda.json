@@ -8216,6 +8216,15 @@
    ],
    "grupo": "patio",
    "provisorio": true
+  },
+  {
+   "tipo": "atirador",
+   "pos": [
+    760.0,
+    720.0
+   ],
+   "grupo": "patio",
+   "provisorio": true
   }
  ],
  "objetivos": [
