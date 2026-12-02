@@ -7,7 +7,7 @@ extends RefCounted
 # combat.json, bloco "itens_combate", e são todos PROVISÓRIOS do Claude.
 #   Sinalizador: luz no chão por alguns turnos de quem lançou; ataques do grupo contra inimigos na luz ganham acerto.
 #   Coquetel molotov (Léo, 20/11: material da flor Amarela, vem com o Fernando): fogo no ponto, dano de fogo e em chamas
-#   por 1 ou 2 turnos, sorteado (Léo, 20/11); qualquer um arremessa (Léo, 29/11), mas o Fernando maneja melhor (campo "melhor": 1 PA e 8 m; os outros, "pa_outros" e "alcance_m_outros").
+#   por 1 ou 2 turnos, sorteado (Léo, 20/11); só o Fernando arremessa (campo "so_personagem"; Léo, 2/12).
 #   Flor (fertilizante, agrotóxico, água, bulbo; Léo, 20/11): jogado numa flor da Dama de Sangue; a flor certa murcha.
 # Só regras: a sala escolhe o alvo, tira o item da mochila e mostra o resultado.
 
@@ -73,8 +73,7 @@ func radius_px(id: String) -> float:
 	return float(params(id).get("raio_m", 0.0)) * cfg.value("pixels_per_meter")
 
 
-# Só quem o item permite (campo "so_personagem" do bloco itens_combate; hoje nenhum item usa: o coquetel passou a ser
-# livre e o Fernando só o maneja melhor, campo "melhor", Léo 29/11).
+# Só quem o item permite (campo "so_personagem" do bloco itens_combate; o coquetel é só do Fernando, Léo 2/12).
 func can_throw(user: Combatant, id: String) -> bool:
 	if not is_combat_item(id):
 		return false
