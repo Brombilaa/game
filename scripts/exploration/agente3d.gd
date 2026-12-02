@@ -20,7 +20,7 @@ const MODELOS := {
 	"nikolai3d": {"modelo": "res://assets/3d/personagens/nikolai.glb", "boina": true, "armas": true},
 	"fernando3d": {"modelo": "res://assets/3d/personagens/fernando.fbx", "armas": true, "pe": 0.075},
 	# Miguel (Léo, 08/11): Breathing Idle do próprio FBX; as outras animações do Nikolai/Fernando transferidas para o esqueleto dele.
-	"miguel3d": {"modelo": "res://assets/3d/personagens/miguel.fbx", "biblioteca": "res://assets/3d/animacoes/miguel.res", "armas": true,
+	"miguel3d": {"modelo": "res://assets/3d/personagens/miguel.fbx", "biblioteca": "res://assets/3d/animacoes/miguel.res", "armas": true, "espada": true,
 		"bracos": {"origem": BIBLIOTECA, "ossos": ["LeftArm", "RightArm"],
 			"anims": ["walk", "run", "crouch_walk", "crouch_idle"], "junto": {"idle": 8.0, "walk": -4.0, "run": -4.0, "crouch_walk": 6.0}}},
 	# Caio: remodelado pelo Léo (08/11, versão corrigida v2, só com o idle do Mixamo; as outras animações vêm da biblioteca).
@@ -87,6 +87,8 @@ var _desvio := randf()  # cada personagem respira fora de sincronia com os outro
 var esqueleto: Skeleton3D
 var pistola: Node3D  # arma na mão direita (só os agentes; aparece nas animações de pistola)
 var espingarda: Node3D  # escopeta/fuzil (animações de rifle)
+var espada: Node3D  # espada ritual do Miguel (Léo, 29/11): na mão fora das animações de arma de fogo
+var com_espada := false  # a área liga/desliga conforme a arma equipada (começa ligada em quem tem "espada" no MODELOS)
 var _mao := -1
 var _ultimo_giro := -1
 var postura_combate := false  # armado e em combate: parado e andando com a arma em punho (refino >= 2)
@@ -331,6 +333,8 @@ func pose(anim: String, fase: float, continua := false) -> void:
 		var com_arma := passa_pistola or (refino >= 2 and _mistura < 1.0 and velha.begins_with("pistol"))
 		pistola.visible = com_arma
 		espingarda.visible = anim.begins_with("rifle")
+	if espada:
+		espada.visible = com_espada and not passa_pistola and not anim.begins_with("rifle") and not (pistola and pistola.visible)
 	var bt := arvore.tree_root as AnimationNodeBlendTree
 	(bt.get_node("a") as AnimationNodeAnimation).animation = velha
 	(bt.get_node("b") as AnimationNodeAnimation).animation = anim
@@ -341,6 +345,7 @@ func pose(anim: String, fase: float, continua := false) -> void:
 	arvore.advance(0.0)
 	if refino >= 1:
 		_extras(anim, fase, dt)
+	_ajustar_armas(anim == "punch")
 
 
 # --- Refinamento por cima da animação (refino >= 1) ---------------------------------------------------------------
@@ -499,8 +504,12 @@ func virar(yaw: float) -> void:
 # Ponta do cano da arma em uso (ou a mão, sem arma): de onde sai o clarão do tiro.
 func boca_arma() -> Vector3:
 	if pistola and pistola.visible:
+		if pistola.has_meta("modelo"):
+			return pistola.global_transform * ((pistola.get_child(0) as Node3D).position + BOCA_PISTOLA)
 		return pistola.global_transform * Vector3(0.01, 0.085, 0.25)
 	if espingarda and espingarda.visible:
+		if espingarda.has_meta("modelo"):
+			return espingarda.global_transform * ((espingarda.get_child(0) as Node3D).position + BOCA_ESCOPETA)
 		return espingarda.global_transform * Vector3(0.01, 0.09, 0.87)
 	return mao_direita()
 
@@ -543,14 +552,155 @@ func _armar(metro: float) -> void:
 		[Vector3(0.055, 0.07, 0.32), Vector3(0.01, 0.07, 0.25), madeira],  # telha
 		[Vector3(0.055, 0.12, 0.4), Vector3(0.01, 0.03, -0.15), madeira],  # coronha
 	], MODELO_ESCOPETA, DESLOCA_ESCOPETA)
+	_metro = metro
+	var indicador := esqueleto.find_bone("mixamorig_RightHandIndex1")
+	if indicador >= 0:
+		_punho = PUNHO_MIGUEL * (esqueleto.get_bone_rest(indicador).origin.length() / metro / MAO_MIGUEL)
+	_pegada = _carregar_pegadas().get(_pasta, {})
+	if MODELOS.get(_pasta, {}).get("espada", false):
+		espada = _arma(mao, EIXO_PUNHO, Vector3.UP, metro, [], MODELO_ESPADA)
+		_pegar_espada()
+		com_espada = true
 
 
 # Modelos 3D das armas (estilo PC antigo, Léo 15/11): metros, origem na empunhadura, cano para +Z. `desloca` leva a empunhadura
 # do modelo para a palma da mão do esqueleto (onde ficavam as caixas). Sem o arquivo, volta para as caixas.
-const MODELO_PISTOLA := "res://assets/3d/armas/pistola.glb"
-const MODELO_ESCOPETA := "res://assets/3d/armas/escopeta.glb"
+const MODELO_PISTOLA := "res://assets/3d/armas/pistola_quaternius.glb"
+const MODELO_ESCOPETA := "res://assets/3d/armas/escopeta_quaternius.glb"
 const DESLOCA_PISTOLA := Vector3(0.01, 0.035, 0.06)
 const DESLOCA_ESCOPETA := Vector3(0.01, 0.05, 0.08)
+const MODELO_ESPADA := "res://assets/3d/armas/espada.glb"
+# Pegada medida nos ossos da mão (Léo, 29/11: "ajusta 1:1, sem atravessar", depois "ajusta as armas também nos corpos
+# de cada um"). No espaço do osso da mão (metros): +y vai do pulso aos nós dos dedos e +x é a palma, para onde os
+# dedos fecham. O indicador fechado contorna um vão (PUNHO_MIGUEL, medido no Miguel e escalado pelo tamanho da mão de
+# cada um); o cabo atravessa esse vão perpendicular ao plano em que o dedo dobra (EIXO_PUNHO aponta para o lado do
+# polegar). Espada: a lâmina sai do lado do polegar e o gume segue o antebraço. Pistola e escopeta: a empunhadura fica
+# no vão, o topo da arma do lado do polegar e o cano vai para a frente do personagem (para onde ele mira), então a arma
+# não atravessa a mão nem aponta para o chão.
+const EIXO_PUNHO := Vector3(0.6, 0.0, -0.8)
+const PUNHO_MIGUEL := Vector3(0.017, 0.095, 0.044)
+const MAO_MIGUEL := 0.0915  # do pulso ao nó do indicador no Miguel (m); as outras mãos escalam o vão por esta medida
+const PUNHO_NA_ESPADA := Vector3(0, 0, 0.025)  # onde o centro do punho fica no cabo (a guarda está em ~0,09)
+const EMPUNHADURA_PISTOLA := Vector3(0, -0.035, -0.035)  # meio do cabo da pistola_quaternius (m)
+const EMPUNHADURA_ESCOPETA := Vector3(0, 0.01, -0.22)  # pescoço da coronha da escopeta_quaternius, atrás do gatilho
+const SOLEIRA_ESCOPETA := Vector3(0, 0.0, -0.39)  # meio da soleira da coronha (ponta de trás)
+const OMBRO_FRENTE := 0.07  # a coronha apoia na frente da articulação do ombro (m)
+const BOCA_PISTOLA := Vector3(0, 0.05, 0.17)
+const BOCA_ESCOPETA := Vector3(0, 0.05, 0.34)
+# Na estocada (golpe "punch") o soco cruza o corpo e o punho vem de polegar para cima: a lâmina apontaria para o teto.
+# Nela o pulso gira e a lâmina vai reta para a frente do personagem (para o alvo), com o centro do punho parado.
+var _metro := 1.0
+var _punho := PUNHO_MIGUEL
+var _espada_golpe := false
+var _osso_mao := -1
+var _osso_ombro := -1
+# Pegada medida no Blender (Léo, 02/12: "as mãos não estão pegando corretamente na arma"): por personagem e arma, a
+# rotação de cada dedo fechado no cabo e a arma presa à mão. Sem entrada, vale o encaixe calculado abaixo.
+const PEGADA_ARQ := "res://data/pegada_armas.json"
+static var _pegadas := {}
+var _pegada := {}
+
+
+# Prende `arma` à mão com o cano/lâmina em `frente` e o topo para `topo` (espaço da mão), pondo o ponto `pega` da arma
+# (metros, espaço da arma) no vão do punho.
+func _segurar(arma: Node3D, frente: Vector3, topo: Vector3, pega: Vector3) -> void:
+	var z := frente.normalized()
+	var x := topo.cross(z).normalized()
+	var b := Basis(x, z.cross(x), z)
+	arma.transform = Transform3D(b.scaled(Vector3.ONE * _metro), Vector3.ZERO)
+	if arma.get_child_count() > 0:
+		(arma.get_child(0) as Node3D).position = b.inverse() * _punho - pega
+
+
+func _pegar_espada(eixo := EIXO_PUNHO, gume := Vector3.UP) -> void:
+	if espada:
+		_segurar(espada, eixo, gume, PUNHO_NA_ESPADA)
+
+
+# Base do osso da mão direita no mundo, invertida (para levar direções do mundo ao espaço da mão).
+func _mao_inversa() -> Basis:
+	if _osso_mao < 0:
+		_osso_mao = esqueleto.find_bone("mixamorig_RightHand")
+	return (esqueleto.global_transform * esqueleto.get_bone_global_pose(_osso_mao)).basis.orthonormalized().inverse()
+
+
+# Depois da pose de cada quadro: estocada da espada e armas de fogo apontando para a frente do personagem.
+func _ajustar_armas(golpe: bool) -> void:
+	var espada_golpe := golpe and espada != null and espada.visible
+	var fogo := []
+	if pistola and pistola.visible and pistola.has_meta("modelo"):
+		fogo.append([pistola, EMPUNHADURA_PISTOLA])
+	if espingarda and espingarda.visible and espingarda.has_meta("modelo"):
+		fogo.append([espingarda, EMPUNHADURA_ESCOPETA])
+	if not espada_golpe and _espada_golpe:
+		_espada_golpe = false
+		_pegar_espada()
+	if not espada_golpe and fogo.is_empty():
+		return
+	var hb := _mao_inversa()
+	var frente := hb * global_transform.basis.z.normalized()
+	if espada_golpe:
+		_espada_golpe = true
+		_pegar_espada(frente, hb * Vector3.UP)
+	for f in fogo:
+		var pg: Dictionary = _pegada.get("pistola" if f[0] == pistola else "escopeta", {})
+		if not pg.is_empty():
+			_pegar_medida(f[0], pg, f[0] == pistola)
+			continue
+		var dir := frente
+		var ombro := Vector3.INF
+		if f[0] == espingarda:
+			# coronha no ombro: o cano sai do ombro e passa pelo punho
+			ombro = _ombro_na_mao(frente)
+			dir = (_punho - ombro).normalized()
+		# topo do lado do polegar, sem deixar de ser perpendicular ao cano
+		var topo := EIXO_PUNHO.normalized()
+		topo = (topo - dir * topo.dot(dir)).normalized()
+		_segurar(f[0], dir, topo, f[1])
+		if ombro != Vector3.INF and f[0].get_child_count() > 0:
+			var b := (f[0] as Node3D).transform.basis.orthonormalized()
+			(f[0].get_child(0) as Node3D).position = b.inverse() * ombro - SOLEIRA_ESCOPETA
+
+
+# Arma presa na mão como no Blender e dedos fechados no cabo.
+# Com `mirar`, o pulso gira para o cano apontar para a frente do personagem (a mão de cada animação vem num ângulo).
+func _pegar_medida(arma: Node3D, pg: Dictionary, mirar: bool) -> void:
+	var a: Array = pg["arma"]
+	var b := Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8]))
+	arma.transform = Transform3D(b, Vector3(a[9], a[10], a[11]))
+	if mirar and _osso_mao >= 0:
+		var gh := esqueleto.get_bone_global_pose(_osso_mao)
+		var cano := (gh.basis.orthonormalized() * (b.orthonormalized() * Vector3.BACK)).normalized()
+		var frente := (esqueleto.global_transform.basis.orthonormalized().inverse() * global_transform.basis.z).normalized()
+		if cano.dot(frente) < 0.9999:
+			var q := Quaternion(cano, frente)
+			var pai := esqueleto.get_bone_parent(_osso_mao)
+			var gp := esqueleto.get_bone_global_pose(pai).basis.get_rotation_quaternion() if pai >= 0 else Quaternion.IDENTITY
+			esqueleto.set_bone_pose_rotation(_osso_mao, gp.inverse() * q * gh.basis.get_rotation_quaternion())
+	if arma.get_child_count() > 0:
+		(arma.get_child(0) as Node3D).transform = Transform3D.IDENTITY
+	var dedos: Dictionary = pg["dedos"]
+	for n in dedos:
+		var i := esqueleto.find_bone(n)
+		if i >= 0:
+			var q: Array = dedos[n]
+			esqueleto.set_bone_pose_rotation(i, Quaternion(q[0], q[1], q[2], q[3]))
+
+
+static func _carregar_pegadas() -> Dictionary:
+	if _pegadas.is_empty() and FileAccess.file_exists(PEGADA_ARQ):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(PEGADA_ARQ))
+		_pegadas = d if d is Dictionary else {"_": true}
+	return _pegadas
+
+
+# Ponto onde a coronha apoia (frente do ombro direito), no espaço da mão, em metros.
+func _ombro_na_mao(frente: Vector3) -> Vector3:
+	if _osso_ombro < 0:
+		_osso_ombro = esqueleto.find_bone("mixamorig_RightArm")
+	var m := esqueleto.get_bone_global_pose(_osso_mao)
+	var o := m.affine_inverse() * esqueleto.get_bone_global_pose(_osso_ombro).origin / _metro
+	return o + frente.normalized() * OMBRO_FRENTE
 
 
 func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array, modelo_arma := "", desloca := Vector3.ZERO) -> Node3D:
@@ -566,6 +716,7 @@ func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array
 			var inst := cena.instantiate() as Node3D
 			inst.position = desloca
 			arma.add_child(inst)
+			arma.set_meta("modelo", true)
 			pecas = []
 	for p in pecas:
 		var m := MeshInstance3D.new()

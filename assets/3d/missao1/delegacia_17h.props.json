@@ -1,0 +1,7 @@
+[
+ {"glb": "polyhaven/metal_trash_can", "pos": [20.5, 0.1, 17.0], "rot": 20},
+ {"glb": "polyhaven/wooden_crate_01", "pos": [20.4, 0.1, 11.5], "rot": 8},
+ {"glb": "polyhaven/wooden_crate_02", "pos": [20.5, 0.1, 12.5], "rot": 30},
+ {"glb": "polyhaven/Barrel_01", "pos": [20.5, 0.1, 6.5]},
+ {"glb": "polyhaven/cardboard_box_01", "pos": [20.4, 0.1, 3.0], "rot": 15}
+]
