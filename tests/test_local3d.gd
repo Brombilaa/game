@@ -239,7 +239,7 @@ func _invasao() -> void:
 	room._zonas()
 	_check(room.invadindo, "entrar na recepção dispara a flashbang")
 	await create_timer(room.FLASH_SOBE + room.FLASH_SEGURA + 0.3).timeout
-	_check(room.mode == room.Mode.COMBAT and room.enemies.size() == 3, "depois da flashbang os inimigos invadem e o combate começa")
+	_check(room.mode == room.Mode.COMBAT and room.enemies.size() == 5, "depois da flashbang os inimigos invadem e o combate começa")
 	for e in room.enemies:
 		_check(e.name == "Atirador", "o invasor é atirador")
 	for e in room.enemies:
@@ -260,7 +260,7 @@ func _invasao() -> void:
 func _celeiro() -> void:
 	Missao1.reiniciar()
 	var room = await _abrir("fazenda")
-	_check(room.enemies.size() == 3 and room.mode == room.Mode.EXPLORATION, "fazenda: inimigos no celeiro, sem combate na chegada")
+	_check(room.enemies.size() == 4 and room.mode == room.Mode.EXPLORATION, "fazenda: inimigos no celeiro, sem combate na chegada")
 	for e in room.enemies:
 		var rota: PackedVector2Array = room.pathfinder.find_path(room.player.pos, e.pos, room._obstacles(room.player, false), room.player.radius)
 		_check(rota.size() > 1, "fazenda: dá para chegar até o inimigo do celeiro")
@@ -293,13 +293,13 @@ func _cripta() -> void:
 	room = await _abrir("cripta")
 	var w = room.world3d
 	_check(not _visivel(w, "trecho2") and not _visivel(w, "trecho3") and not _visivel(w, "trecho4"), "cripta: chega só com o primeiro trecho à vista")
-	_check(room.enemies.size() == 2, "cripta: 2 inimigos nos primeiros corredores (%d)" % room.enemies.size())
+	_check(room.enemies.size() == 3, "cripta: 3 inimigos nos primeiros corredores (%d)" % room.enemies.size())
 	_check(room.enemies[0].perception < 200.0, "cripta: os do corredor estão desprevenidos (percebem menos)")
 	_check(room._known_rects().size() == 2, "cripta: o minimapa só conhece o primeiro trecho")
 	for n in [2, 3, 4]:
 		_entrar_na_zona(room, "trecho%d_0" % n)
 		_check(_visivel(w, "trecho%d" % n) and Missao1.tem("cripta_trecho%d" % n), "cripta: entrar na faixa revela o trecho %d" % n)
-	_check(room.enemies.size() == 9, "cripta: com o salão revelado são 2 + 7 inimigos (%d)" % room.enemies.size())
+	_check(room.enemies.size() == 10, "cripta: com o salão revelado são 3 + 7 inimigos (%d)" % room.enemies.size())
 	var roberto: Combatant = null
 	for e in room.enemies:
 		if e.name == "Roberto Ghular":

@@ -58,7 +58,7 @@ func _init() -> void:
 	var poco: Dictionary = fd["pistas"].filter(func(c: Dictionary) -> bool: return c["id"] == "poco")[0]
 	_check(poco["requer"] == "fazenda_limpa" and str(poco["texto_antes"]) != "", "fazenda: o poço só abre depois de vencer o pátio")
 	var tipos: Array = fd["inimigos"].map(func(e: Dictionary) -> String: return e["tipo"])
-	_check(tipos.count("cultista") == 2 and tipos.count("atirador") == 1, "fazenda: 2 cultistas e 1 atirador (Léo, 29/11)")
+	_check(tipos.count("cultista") == 2 and tipos.count("atirador") == 2, "fazenda: 2 cultistas e 2 atiradores (Léo 29/11 pediu 1 atirador; 2/12 pediu risco de derrota)")
 	_check(fd["inimigos"].all(func(e: Dictionary) -> bool: return e.get("grupo", "") == "patio") and fd["grupos"]["patio"]["marca"] == "fazenda_limpa", "fazenda: o pátio é um grupo que dá a marca fazenda_limpa")
 	var gat: Dictionary = fd["gatilhos"].filter(func(g: Dictionary) -> bool: return g["id"] == "descer_poco")[0]
 	_check(gat.has("confirmar") and gat["marca"] == "poco_descido", "fazenda: descer o poço pede confirmação")
