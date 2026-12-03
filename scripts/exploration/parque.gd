@@ -1078,7 +1078,7 @@ const BORDA_FIXA := 0.3
 func _pista_brilho(cid: String, malhas: Array, at: Vector2, ativa: bool, locked: bool, perto: bool, pulse: float) -> void:
 	var base := 0.0 if locked else (BRILHO_FIXO_PERTO + 0.12 * pulse if perto else BRILHO_FIXO + 0.1 * pulse)
 	var borda := 1.0 if ativa else (0.0 if locked else BORDA_FIXA)
-	world3d.destacar(cid, malhas, borda, 0.5 if ativa else base)
+	world3d.destacar(cid, malhas, borda, 0.5 if ativa else base, bool(scenario.clues[cid].get("extra", false)))
 	if ativa:
 		_rotulo_pista(at, "Examinar" if not locked else "Ainda não")
 
@@ -1519,7 +1519,7 @@ func _close_dialog() -> void:
 	for i in range(fichas.size() - 1):  # uma entrada do diário por ficha; a última é a da pista (a mais recente)
 		Diario.anotar(_diario_lugar(), "%s_%d" % [cid, i + 1], str(fichas[i]["texto"]), str(fichas[i]["imagem"]), str(fichas[i]["titulo"]))
 	if not c["sem_diario"]:  # saque simples (geladeira, caixa) não é pista: não entra no diário
-		Diario.anotar(_diario_lugar(), cid, c["texto"], c["inspecao"])
+		Diario.anotar(_diario_lugar(), cid, c["texto"], c["inspecao"], "", bool(c.get("extra", false)))
 	if c["perda_san"] > 0 or c["perturbadora"]:  # pista que perturba: quem leu (o líder) perde SAN
 		room_combat._san_report({player: san.clue_read(player, {"perda_san": c["perda_san"]} if c["perda_san"] > 0 else c)}, "lê a pista")
 	var achou := collect_items(c["da"])

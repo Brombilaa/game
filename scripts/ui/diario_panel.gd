@@ -21,6 +21,7 @@ const BORDA := 11.0  # couro visível em volta das páginas
 const TINTA := Color(0.243, 0.141, 0.078)
 const VERMELHO := Color(0.557, 0.106, 0.071)
 const APAGADO := Color(0.243, 0.141, 0.078, 0.6)
+const AZUL_OPCIONAL := Color(0.16, 0.3, 0.55)  # pista opcional no caderno (provisório)
 const FITA := Color(0.478, 0.078, 0.063)
 const FITA_ON := Color(0.69, 0.125, 0.102)
 const FITA_TEXTO := Color(0.95, 0.86, 0.69)
@@ -719,7 +720,7 @@ func _atualizar_pistas() -> void:
 	if tem:
 		var e: Dictionary = itens[sel]
 		_titulo_det.text = e["titulo"]
-		_lugar_det.text = str(e["lugar"]).to_lower()
+		_lugar_det.text = str(e["lugar"]).to_lower() + (" · opcional" if bool(e.get("opcional", false)) else "")
 		_texto.text = e["texto"]
 		var esb := DiarioMiguel.desenho_pista(str(e["id"]))
 		var ins := str(e["imagem"])
@@ -749,7 +750,7 @@ func _pendentes() -> int:
 
 func _botao(i: int, e: Dictionary) -> Button:
 	var b := Button.new()
-	b.text = "✓  %s" % e["titulo"]
+	b.text = ("◇  %s" if bool(e.get("opcional", false)) else "✓  %s") % e["titulo"]  # losango azulado = pista opcional (Léo, 03/12)
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.focus_mode = Control.FOCUS_NONE
 	b.flat = true
@@ -757,7 +758,7 @@ func _botao(i: int, e: Dictionary) -> Button:
 	b.add_theme_font_override("font", _negrito if aberta else MAO)
 	b.add_theme_font_size_override("font_size", 16)
 	for n in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(n, VERMELHO if aberta else TINTA)
+		b.add_theme_color_override(n, VERMELHO if aberta else (AZUL_OPCIONAL if bool(e.get("opcional", false)) else TINTA))
 	b.add_theme_constant_override("h_separation", 0)
 	var vazio := StyleBoxEmpty.new()
 	for n in ["normal", "hover", "pressed", "focus"]:

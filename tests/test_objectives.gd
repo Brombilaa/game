@@ -41,16 +41,16 @@ func _init() -> void:
 	sem_saque.erase("mochila_piquenique")  # esconderijo opcional (16/11): fora dos objetivos e do caminho antigo
 	var antigo := Objectives.build(sem_saque, ["caio"], false)
 	var novo := Objectives.from_data(parque.objetivos, ["caio"], tem, false)
-	_check(antigo.size() == novo.size() and novo[0]["feito"] and novo[0]["detalhe"] == "1/1 · extras 0/4", "parque: só o Caio é essencial, os 4 extras são opcionais (%s)" % str(novo))
+	_check(antigo.size() == novo.size() and novo[0]["feito"] and novo[0]["detalhe"] == "1/1", "parque: só o Caio é essencial, os 4 extras são opcionais (sem texto no HUD) (%s)" % str(novo))
 	# Fazenda (Léo, 29/11): limpar o pátio libera o poço; o x/y vazio não aparece e "Descer o poço" fica ??? até lá
 	var fz := Scenario.load_id("fazenda")
 	var fm := {}
 	var ftem := func(m: String) -> bool: return fm.has(m)
 	var fo := Objectives.from_data(fz.objetivos, [], ftem, false)
 	_check(fo.size() == 2 and fo[0]["texto"] == "Limpar a fazenda" and fo[0]["atual"] and not fo[0]["feito"], "fazenda: limpar a fazenda é o objetivo atual")
-	_check(fo[0]["detalhe"] == "extras 0/4" and fo[1]["texto"] == Objectives.LOCKED_TEXT, "fazenda: só extras no detalhe e o poço em ???")
+	_check(fo[0]["detalhe"] == "" and fo[1]["texto"] == Objectives.LOCKED_TEXT, "fazenda: sem detalhe de extras e o poço em ???")
 	fo = Objectives.from_data(fz.objetivos, ["balde_poco"], ftem, false)
-	_check(fo[0]["detalhe"] == "extras 1/4" and not fo[0]["feito"], "fazenda: um extra não conclui o objetivo")
+	_check(fo[0]["detalhe"] == "" and not fo[0]["feito"], "fazenda: um extra não conclui o objetivo")
 	fm["fazenda_limpa"] = true
 	fo = Objectives.from_data(fz.objetivos, [], ftem, false)
 	_check(fo[0]["feito"] and fo[1]["texto"] == "Descer o poço" and fo[1]["atual"], "fazenda: pátio vencido abre o objetivo do poço")

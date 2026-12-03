@@ -117,7 +117,9 @@ func _parte_na_caixa(mi: MeshInstance3D, caixa: Dictionary) -> MeshInstance3D:
 
 
 # `contorno` e `brilho` vão de 0 a 1. Cria as cópias na primeira vez e depois só muda a opacidade.
-func aplicar(pai: Node, chave: String, malhas: Array, contorno: float, brilho: float) -> void:
+const COR_BRILHO := Color(0.95, 0.72, 0.36)  # dourado das pistas principais
+const COR_BRILHO_EXTRA := Color(0.36, 0.62, 0.98)  # azulado das extras (Léo, 03/12; provisório)
+func aplicar(pai: Node, chave: String, malhas: Array, contorno: float, brilho: float, extra := false) -> void:
 	if not _destaques.has(chave):
 		var cm := StandardMaterial3D.new()
 		cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -170,7 +172,8 @@ func aplicar(pai: Node, chave: String, malhas: Array, contorno: float, brilho: f
 	var d: Dictionary = _destaques[chave]
 	for mat in d["contorno"]:
 		(mat as StandardMaterial3D).albedo_color = Color(1.0, 1.0, 1.0, contorno * BORDA_ALFA)
-	(d["brilho"] as StandardMaterial3D).albedo_color = Color(0.95, 0.72, 0.36, brilho * 0.35)
+	var cor := COR_BRILHO_EXTRA if extra else COR_BRILHO
+	(d["brilho"] as StandardMaterial3D).albedo_color = Color(cor, brilho * 0.35)
 	for n in d["nos"]:
 		var t := str(n.get_meta("tipo"))
 		if t == "decalque":  # contorno pintado: suave parado, mais firme com o mouse em cima

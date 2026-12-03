@@ -155,6 +155,10 @@ func _parse(data: Dictionary) -> void:
 	for c in data.get("pistas", []):
 		clues[c["id"]] = {"pos": _vec(c["pos"]), "raio": float(c["raio"]), "ordem": int(c["ordem"]), "texto": str(c["texto"]), "inspecao": str(c.get("inspecao", "")), "inspecoes": c.get("inspecoes", []), "bolinha": _vec(c.get("bolinha", [0, -60])), "areas": c.get("areas", []), "destaque": c.get("destaque", {}), "da": c.get("da", []), "perda_san": int(c.get("perda_san", 0)), "perturbadora": bool(c.get("perturbadora", false)), "chave": str(c.get("chave", "")), "texto_trancado": str(c.get("texto_trancado", "Trancado. Falta a chave.")), "essencial": bool(c.get("essencial", false)), "resumo": str(c.get("resumo", "")), "sem_diario": bool(c.get("sem_diario", false)), "teste": c.get("teste", {}), "testes": c.get("testes", [])}
 	objetivos = data.get("objetivos", [])
+	for o in objetivos:  # pista listada em "opcionais" é extra: brilha azulada no cenário e o diário marca como opcional (Léo, 03/12)
+		for cid in o.get("opcionais", []):
+			if clues.has(str(cid)):
+				clues[str(cid)]["extra"] = true
 	recortes = data.get("recortes", [])
 	for o in data.get("oclusores", []):
 		if not colliders.has(o["id"]):

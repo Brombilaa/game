@@ -67,14 +67,14 @@ static func titulo(id: String) -> String:
 
 
 # Anota uma pista examinada. Devolve false se o diário já tinha essa pista (mesmo lugar e id).
-static func anotar(lugar: String, id: String, texto: String, imagem := "", titulo_proprio := "") -> bool:
+static func anotar(lugar: String, id: String, texto: String, imagem := "", titulo_proprio := "", opcional := false) -> bool:
 	for e in Missao1.diario:
 		if e["id"] == id and e["lugar"] == lugar:
 			return false
 	for i in range(Missao1.diario.size() - 1, -1, -1):  # examinar de verdade substitui a dedução do grupo
 		if Missao1.diario[i]["id"] == "ded_" + id and Missao1.diario[i]["lugar"] == lugar:
 			Missao1.diario.remove_at(i)
-	Missao1.diario.append({"id": id, "lugar": lugar, "titulo": titulo_proprio if titulo_proprio != "" else titulo(id), "texto": texto, "imagem": imagem})
+	Missao1.diario.append({"id": id, "lugar": lugar, "titulo": titulo_proprio if titulo_proprio != "" else titulo(id), "texto": texto, "imagem": imagem, "opcional": opcional})
 	return true
 
 
@@ -112,5 +112,5 @@ static func ler(lista: Variant) -> Array[Dictionary]:
 		return out
 	for e in lista:
 		if e is Dictionary and e.has("id") and e.has("texto"):
-			out.append({"id": str(e["id"]), "lugar": str(e.get("lugar", "")), "titulo": str(e.get("titulo", titulo(str(e["id"])))), "texto": str(e["texto"]), "imagem": str(e.get("imagem", ""))})
+			out.append({"id": str(e["id"]), "lugar": str(e.get("lugar", "")), "titulo": str(e.get("titulo", titulo(str(e["id"])))), "texto": str(e["texto"]), "imagem": str(e.get("imagem", "")), "opcional": bool(e.get("opcional", false))})
 	return out
