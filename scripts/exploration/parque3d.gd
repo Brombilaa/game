@@ -389,5 +389,5 @@ func malhas_em(p: Vector3, spec: Dictionary) -> Array:
 	return destaque.selecionar([cena_raiz], p, spec)
 
 
-func destacar(chave: String, malhas: Array, contorno: float, brilho: float) -> void:
-	destaque.aplicar(mundo, chave, malhas, contorno, brilho)
+func destacar(chave: String, malhas: Array, contorno: float, brilho: float, extra := false) -> void:
+	destaque.aplicar(mundo, chave, malhas, contorno, brilho, extra)

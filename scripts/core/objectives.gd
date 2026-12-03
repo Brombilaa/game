@@ -2,7 +2,7 @@ class_name Objectives
 extends RefCounted
 # Lista de objetivos do HUD (GDD §12: "objetivo atual"). Sem nós de tela, para testar em modo headless.
 # Todos os lugares usam o mesmo formato, a lista "objetivos" do JSON do cenário (from_data). Cada objetivo:
-#   texto; feito por "pista" (uma pista vista), "pistas" (todas vistas; mostra "x/y"; com "opcionais" soma "extras x/y" sem exigir;
+#   texto; feito por "pista" (uma pista vista), "pistas" (todas vistas; mostra "x/y"; "opcionais" = extras: nunca seguram o objetivo e não aparecem no HUD (Léo, 03/12; só brilham azuladas);
 #   "pistas" vazio com "marca" = só extras, feito pela marca) ou "marca" (Missao1);
 #   "requer": marca que faz o objetivo aparecer; "trancado": true mostra ??? até os anteriores estarem feitos.
 # build() é o caminho antigo do parque (pistas de ordem 1, depois a de ordem 2), para cenário sem "objetivos".
@@ -29,10 +29,6 @@ static func from_data(lista: Array, seen: Array, tem: Callable, in_combat: bool)
 			if (o["pistas"] as Array).is_empty():  # só extras (a fazenda, 29/11): quem fecha é a marca, e o x/y vazio não aparece
 				feito = false
 				detalhe = ""
-			if o.has("opcionais"):  # extras: aparecem como "extras x/y" e nunca seguram o objetivo (Léo, 22/11)
-				var extras: Array = o["opcionais"]
-				var ex := "extras %d/%d" % [extras.filter(func(c) -> bool: return seen.has(str(c))).size(), extras.size()]
-				detalhe = ex if detalhe == "" else detalhe + " · " + ex
 		elif o.has("pista"):
 			feito = seen.has(str(o["pista"]))
 		if o.has("marca") and tem.call(str(o["marca"])):
