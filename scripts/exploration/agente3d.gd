@@ -625,6 +625,7 @@ func _mao_inversa() -> Basis:
 
 
 # Depois da pose de cada quadro: estocada da espada e armas de fogo apontando para a frente do personagem.
+var ultima_correcao_pulso := 0.0  # graus (diagnóstico)
 func _ajustar_armas(golpe: bool) -> void:
 	var espada_golpe := golpe and espada != null and espada.visible
 	var fogo := []
@@ -646,6 +647,8 @@ func _ajustar_armas(golpe: bool) -> void:
 		var pg: Dictionary = _pegada.get("pistola" if f[0] == pistola else "escopeta", {})
 		if not pg.is_empty():
 			_pegar_medida(f[0], pg, f[0] == pistola)
+			if f[0] == espingarda:
+				_escopeta_no_ombro(pg)
 			continue
 		var dir := frente
 		var ombro := Vector3.INF
@@ -672,11 +675,20 @@ func _pegar_medida(arma: Node3D, pg: Dictionary, mirar: bool) -> void:
 		var gh := esqueleto.get_bone_global_pose(_osso_mao)
 		var cano := (gh.basis.orthonormalized() * (b.orthonormalized() * Vector3.BACK)).normalized()
 		var frente := (esqueleto.global_transform.basis.orthonormalized().inverse() * global_transform.basis.z).normalized()
-		if cano.dot(frente) < 0.9999:
-			var q := Quaternion(cano, frente)
-			var pai := esqueleto.get_bone_parent(_osso_mao)
+		ultima_correcao_pulso = rad_to_deg(cano.angle_to(frente))
+		# A correção se reparte entre braço, antebraço e pulso: no tiro a mão sobe uns 60° com o coice e girar
+		# só o pulso quebrava a mão (Léo, 03/12: "em algumas animações está estranha").
+		for parte in [["mixamorig_RightArm", 0.35], ["mixamorig_RightForeArm", 0.45], ["mixamorig_RightHand", 1.0]]:
+			var i := esqueleto.find_bone(parte[0])
+			gh = esqueleto.get_bone_global_pose(_osso_mao)
+			cano = (gh.basis.orthonormalized() * (b.orthonormalized() * Vector3.BACK)).normalized()
+			if i < 0 or cano.dot(frente) > 0.9999:
+				continue
+			var q := Quaternion.IDENTITY.slerp(Quaternion(cano, frente), parte[1])
+			var pai := esqueleto.get_bone_parent(i)
 			var gp := esqueleto.get_bone_global_pose(pai).basis.get_rotation_quaternion() if pai >= 0 else Quaternion.IDENTITY
-			esqueleto.set_bone_pose_rotation(_osso_mao, gp.inverse() * q * gh.basis.get_rotation_quaternion())
+			var gi := esqueleto.get_bone_global_pose(i).basis.get_rotation_quaternion()
+			esqueleto.set_bone_pose_rotation(i, gp.inverse() * q * gi)
 	if arma.get_child_count() > 0:
 		(arma.get_child(0) as Node3D).transform = Transform3D.IDENTITY
 	var dedos: Dictionary = pg["dedos"]
@@ -685,6 +697,76 @@ func _pegar_medida(arma: Node3D, pg: Dictionary, mirar: bool) -> void:
 		if i >= 0:
 			var q: Array = dedos[n]
 			esqueleto.set_bone_pose_rotation(i, Quaternion(q[0], q[1], q[2], q[3]))
+
+
+# Léo, 03/12: "a escopeta está ficando muito abaixo". A animação de tiro segura a arma na altura do peito; aqui os
+# braços sobem (IK de dois ossos) até a soleira apoiar na frente do ombro direito, com o cano reto para a frente, e a
+# mão esquerda vai para baixo da telha.
+const ESCOPETA_LEVE_BAIXO := 0.04  # cano um pouco para baixo (rad), como quem mira
+const OMBRO_DENTRO := 0.04  # a soleira fica um pouco para dentro da articulação do ombro (m)
+const TELHA_ESCOPETA := Vector3(0, -0.02, 0.0)  # onde fica o pulso esquerdo, abaixo da telha (m, espaço da arma)
+func _escopeta_no_ombro(pg: Dictionary) -> void:
+	var a: Array = pg["arma"]
+	var R := Transform3D(Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8])), Vector3(a[9], a[10], a[11]))
+	var base := esqueleto.global_transform.basis.orthonormalized().inverse()
+	var fw := (base * global_transform.basis.z).normalized()
+	var up := (base * Vector3.UP).normalized()
+	fw = (fw - up * fw.dot(up)).normalized().rotated(fw.cross(up).normalized(), -ESCOPETA_LEVE_BAIXO)
+	var dentro := up.cross(fw).normalized()
+	var esc := R.basis.x.length()
+	var z := fw
+	var x := up.cross(z).normalized()
+	var bg := Basis(x, z.cross(x), z).scaled(Vector3.ONE * esc)
+	if _osso_ombro < 0:
+		_osso_ombro = esqueleto.find_bone("mixamorig_RightArm")
+	var apoio := esqueleto.get_bone_global_pose(_osso_ombro).origin + (fw * OMBRO_FRENTE + dentro * OMBRO_DENTRO) * _metro
+	var g := Transform3D(bg, apoio - bg * SOLEIRA_ESCOPETA)
+	var h := g * R.affine_inverse()
+	_ik_braco("Right", h.origin)
+	var mi := _osso_mao
+	var pai := esqueleto.get_bone_parent(mi)
+	var gp := esqueleto.get_bone_global_pose(pai).basis.get_rotation_quaternion()
+	esqueleto.set_bone_pose_rotation(mi, gp.inverse() * h.basis.get_rotation_quaternion())
+	_ik_braco("Left", g * TELHA_ESCOPETA)
+
+
+# IK de dois ossos (braço e antebraço) levando o pulso de `lado` até `alvo` (espaço do esqueleto); o cotovelo fica do
+# mesmo lado em que a animação o pôs.
+func _ik_braco(lado: String, alvo: Vector3) -> void:
+	var ib := esqueleto.find_bone("mixamorig_%sArm" % lado)
+	var ia := esqueleto.find_bone("mixamorig_%sForeArm" % lado)
+	var im := esqueleto.find_bone("mixamorig_%sHand" % lado)
+	if ib < 0 or ia < 0 or im < 0:
+		return
+	var s := esqueleto.get_bone_global_pose(ib).origin
+	var e := esqueleto.get_bone_global_pose(ia).origin
+	var w := esqueleto.get_bone_global_pose(im).origin
+	var la := (e - s).length()
+	var lb := (w - e).length()
+	var t := alvo - s
+	var d := clampf(t.length(), absf(la - lb) + 0.001, (la + lb) * 0.999)
+	var u := t.normalized()
+	var v := (e - s) - u * (e - s).dot(u)
+	if v.length() < 0.00001 * la:
+		v = (w - s).cross(u).cross(u)
+	v = v.normalized()
+	var cos_a := clampf((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0)
+	var e2 := s + (u * cos_a + v * sqrt(1.0 - cos_a * cos_a)) * la
+	_girar_global(ib, (e - s).normalized(), (e2 - s).normalized())
+	var e3 := esqueleto.get_bone_global_pose(ia).origin
+	var w3 := esqueleto.get_bone_global_pose(im).origin
+	_girar_global(ia, (w3 - e3).normalized(), (s + u * d - e3).normalized())
+
+
+# Gira o osso `i` (no espaço do esqueleto) pelo menor arco que leva `de` em `para`.
+func _girar_global(i: int, de: Vector3, para: Vector3) -> void:
+	if de.dot(para) > 0.99999:
+		return
+	var q := Quaternion(de, para)
+	var pai := esqueleto.get_bone_parent(i)
+	var gp := esqueleto.get_bone_global_pose(pai).basis.get_rotation_quaternion() if pai >= 0 else Quaternion.IDENTITY
+	var gi := esqueleto.get_bone_global_pose(i).basis.get_rotation_quaternion()
+	esqueleto.set_bone_pose_rotation(i, gp.inverse() * q * gi)
 
 
 static func _carregar_pegadas() -> Dictionary:
