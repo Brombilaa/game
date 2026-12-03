@@ -636,6 +636,9 @@ func _ajustar_armas(golpe: bool) -> void:
 	if not espada_golpe and _espada_golpe:
 		_espada_golpe = false
 		_pegar_espada()
+	if espada and espada.visible:
+		# Léo, 03/12: "fechar o punho" no cabo da espada (a animação deixa os dedos soltos)
+		_fechar_mao("Right", PUNHO_ESPADA_CURVA, PUNHO_ESPADA_POLEGAR)
 	if not espada_golpe and fogo.is_empty():
 		return
 	var hb := _mao_inversa()
@@ -780,6 +783,29 @@ func _mao_esq_na_arma(arma: Node3D, apoio: Dictionary, g := Transform3D()) -> vo
 	var eixo_p := tg.cross(N).normalized()
 	for k in 3:
 		_dobrar(esqueleto.find_bone("mixamorig_LeftHandThumb%d" % (k + 1)), eixo_p, pol[k])
+
+
+const PUNHO_ESPADA_CURVA := [80.0, 85.0, 60.0]  # graus por falange do indicador (move os 4 dedos)
+const PUNHO_ESPADA_POLEGAR := [15.0, 35.0, 30.0]
+# Fecha os dedos de `lado` em volta do que está na palma, a partir da pose atual da mão.
+func _fechar_mao(lado: String, curva: Array, polegar: Array) -> void:
+	var im := esqueleto.find_bone("mixamorig_%sHand" % lado)
+	var ii := esqueleto.find_bone("mixamorig_%sHandIndex1" % lado)
+	var it := esqueleto.find_bone("mixamorig_%sHandThumb1" % lado)
+	if im < 0 or ii < 0 or it < 0:
+		return
+	var fl := esqueleto.get_bone_rest(ii).origin.normalized()
+	var tl := esqueleto.get_bone_rest(it).origin
+	tl = (tl - fl * tl.dot(fl)).normalized()
+	var nl := tl.cross(fl) if lado == "Right" else fl.cross(tl)
+	var gm := esqueleto.get_bone_global_pose(im).basis.orthonormalized()
+	var F := (gm * fl).normalized()
+	var N := (gm * nl).normalized()
+	var T := (gm * tl).normalized()
+	for k in 3:
+		_dobrar(esqueleto.find_bone("mixamorig_%sHandIndex%d" % [lado, k + 1]), F.cross(N).normalized(), curva[k])
+	for k in 3:
+		_dobrar(esqueleto.find_bone("mixamorig_%sHandThumb%d" % [lado, k + 1]), T.cross(N).normalized(), polegar[k])
 
 
 # Zera a pose do osso (volta ao repouso, relativo ao pai) e gira `graus` em torno de `eixo` (espaço do esqueleto).
