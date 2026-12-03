@@ -7339,6 +7339,21 @@
    "percepcao_fator": 0.5
   },
   {
+   "tipo": "atirador",
+   "pos": [
+    1184.0,
+    2500.0
+   ],
+   "trecho": 1,
+   "grupo": "corredor",
+   "olha": [
+    0.0,
+    -1.0
+   ],
+   "provisorio": true,
+   "percepcao_fator": 0.5
+  },
+  {
    "tipo": "cultista",
    "pos": [
     2022.4,

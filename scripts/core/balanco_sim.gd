@@ -1,6 +1,6 @@
 class_name BalancoSim
 extends RefCounted
-# Simulador de balanceamento da missão 1 (passada de 19/11/2026, provisória até o Léo jogar).
+# Simulador de balanceamento da missão 1 (passada de 19/11/2026; encontros do parque, delegacia, fazenda e corredor reajustados em 2/12, provisórios até o Léo jogar).
 # Joga os combates da missão muitas vezes com as regras reais (CombatRules, TurnManager, fichas do GDD)
 # e mede vitória, rodadas, PV que sobram e quantos do grupo caem.
 #
@@ -20,10 +20,10 @@ const GRUPO := ["fernando", "nikolai", "miguel"]
 # surpresa: lado que age todo primeiro na rodada 1 (como no jogo). chefe: Roberto vira a Dama a 25% do PV e o
 # Fernando morre na cena do tentáculo quando a Dama chega ao limite do fim (cripta.json); a luta segue até a Dama morrer.
 const ENCONTROS := {
-	"parque": {"nome": "Parque: 2 Zumbis de Sangue", "inimigos": ["criatura_sangue", "criatura_sangue"], "dist_m": 8.0, "surpresa": Combatant.Side.ENEMY},
-	"delegacia": {"nome": "Delegacia 21h: invasão de 3 atiradores", "inimigos": ["atirador", "atirador", "atirador"], "dist_m": 9.0, "surpresa": Combatant.Side.ENEMY},
-	"fazenda": {"nome": "Fazenda: 3 atiradores", "inimigos": ["atirador", "atirador", "atirador"], "dist_m": 10.0, "surpresa": -1},
-	"corredor": {"nome": "Cripta, corredor: 2 cultistas", "inimigos": ["cultista", "cultista"], "dist_m": 7.0, "surpresa": -1},
+	"parque": {"nome": "Parque: 3 Zumbis de Sangue", "inimigos": ["criatura_sangue", "criatura_sangue", "criatura_sangue"], "dist_m": 8.0, "surpresa": Combatant.Side.ENEMY},
+	"delegacia": {"nome": "Delegacia 21h: invasão de 5 atiradores", "inimigos": ["atirador", "atirador", "atirador", "atirador", "atirador"], "dist_m": 9.0, "surpresa": Combatant.Side.ENEMY},
+	"fazenda": {"nome": "Fazenda: 2 cultistas e 2 atiradores", "inimigos": ["cultista", "cultista", "atirador", "atirador"], "dist_m": 10.0, "surpresa": -1},
+	"corredor": {"nome": "Cripta, corredor: 2 cultistas e 1 atirador", "inimigos": ["cultista", "cultista", "atirador"], "dist_m": 7.0, "surpresa": -1},
 	# Salão (Léo: 7 inimigos contando Roberto). Léo (19/11): os 6 em volta do Roberto seguem o ritual e só lutam
 	# se forem atacados ("ritual": quantos dos primeiros da lista começam em ritual). Limites como em cripta.json.
 	"salao": {"nome": "Cripta, salão: 4 cultistas e 2 atiradores no ritual, Roberto e a Dama", "inimigos": ["cultista", "cultista", "cultista", "cultista", "atirador", "atirador", "roberto_ghular"], "ritual": 6, "dist_m": 9.0, "surpresa": -1, "chefe": {"de": "roberto_ghular", "limite": 0.25, "vira": "dama_sangue", "fim": 0.15}},

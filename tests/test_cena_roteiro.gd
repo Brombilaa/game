@@ -48,7 +48,7 @@ func _run() -> void:
 	await process_frame
 	_check(room.mode == room.Mode.CUTSCENE and room.busy, "a cena para o jogo antes do combate")
 	_check(not room.can_pause(), "sem pausa durante a cena")
-	_check(room.enemies.size() == 2, "as duas criaturas já estão no mapa durante a cena")
+	_check(room.enemies.size() == 3, "as três criaturas já estão no mapa durante a cena")
 	var criatura: Combatant = room.enemies[1]
 	var de: Vector2 = criatura.pos
 	var caio: Vector2 = room.scenario.npcs["caio"]

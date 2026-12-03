@@ -70,7 +70,7 @@ func _cenas_de_dialogo() -> void:
 		if room.enemies.size() > antes:
 			break
 		await process_frame
-	_check(room.enemies.size() == 9 and Missao1.tem("cripta_ghular"), "salão: depois do discurso os 7 do salão entram em cena")
+	_check(room.enemies.size() == 10 and Missao1.tem("cripta_ghular"), "salão: depois do discurso os 7 do salão e o corredor com 3 entram em cena")
 	await _fechar(room)
 	Engine.time_scale = 1.0
 

@@ -211,11 +211,11 @@ func _run() -> void:
 		await process_frame
 	Engine.time_scale = 1.0
 	_check(room.mode == room.Mode.COMBAT, "depois da árvore o combate começa")
-	_check(room.enemies.size() == 2, "duas criaturas entram")
+	_check(room.enemies.size() == 3, "três criaturas entram")
 	for e in room.enemies:
 		for w in room.walls:
 			_check(not w.has_point(e.pos), "cultista fora das paredes")
-	_check(room.turns.order.size() == room.party.size() + 2, "o grupo e os dois cultistas entram na ordem de turnos")
+	_check(room.turns.order.size() == room.party.size() + 3, "o grupo e os três zumbis entram na ordem de turnos")
 
 	# Iluminação: vinheta transparente no centro e escura nas bordas.
 	var img: Image = room.vignette.get_image()
