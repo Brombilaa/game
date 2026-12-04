@@ -36,3 +36,9 @@ assets/3d/**/*_[0-9][0-9][0-9].png
 assets/3d/**/*_[0-9][0-9][0-9].png.import
 assets/3d/**/*_[0-9][0-9][0-9].jpg
 assets/3d/**/*_[0-9][0-9][0-9].jpg.import
+
+# Exceção: texturas de personagem reduzidas de 4096 para 2048 (o FBX embute 4096; o Godot não sobrescreve o arquivo extraído).
+# Cada uma ocupava ~85 MB de memória de vídeo; a 960x540 não há diferença visível.
+!assets/3d/personagens/caio_0.png
+!assets/3d/personagens/miguel_0.png
+!assets/3d/personagens/leticia_0.png

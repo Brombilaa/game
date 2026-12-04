@@ -25,8 +25,17 @@ func go(path: String) -> bool:
 		return false
 	busy = true
 	_rect.mouse_filter = Control.MOUSE_FILTER_STOP  # bloqueia cliques durante o fade
+	# A carga da cena (disco + decodificação) roda em outra thread enquanto o fade escurece a tela,
+	# em vez de congelar o jogo depois do fade. Só a instanciação fica na thread principal.
+	var threaded := ResourceLoader.load_threaded_request(path) == OK
 	await _fade(1.0)
-	var err := get_tree().change_scene_to_file(path)
+	var err := OK
+	var packed: PackedScene = null
+	if threaded:
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		packed = ResourceLoader.load_threaded_get(path) as PackedScene
+	err = get_tree().change_scene_to_packed(packed) if packed != null else get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await _fade(0.0)
