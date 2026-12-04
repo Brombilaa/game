@@ -494,12 +494,14 @@ func _preview_route(mouse: Vector2) -> PackedVector2Array:
 
 # Prévia sob o cursor no turno do agente: chance de acerto no inimigo ou custo do movimento.
 func _draw_preview(font: Font) -> void:
+	room.alvo_mira = _alvo_sob_mira()  # vale no próximo quadro do 3D (contorno no modelo ou no cartão)
 	if not room._player_ready() or room._mouse_on_hud(room.get_viewport().get_mouse_position()):
 		return
 	var screen_mouse := room.get_global_mouse_position()
 	var mouse := room._resolve_click(screen_mouse)
 	var target := room._enemy_at(mouse)
 	var text := ""
+	var caido: Combatant = null if target else room.room_combat._fallen_at(mouse)
 	if target:
 		var blocker := room._attack_blocker(room.player, target)
 		if blocker != "":
@@ -507,7 +509,7 @@ func _draw_preview(font: Font) -> void:
 		else:
 			_draw_hit_label(font, screen_mouse, target)  # P1: etiqueta de acerto, dano e cobertura
 		_draw_fire_line(font, target, blocker)
-	elif room._cover_at(mouse) == null:
+	elif caido == null and room._cover_at(mouse) == null:
 		var route := _preview_route(mouse)
 		if route.is_empty():
 			text = "Inacessível"
@@ -517,6 +519,17 @@ func _draw_preview(font: Font) -> void:
 			_draw_move_path(font, route, plan["path"], int(plan["cost"]), cost > room.player.pa)
 	if text != "":
 		room.draw_string(font, screen_mouse + Vector2(14, -8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+
+
+# Alvo sob a mira no turno do agente (Léo, 04/12): inimigo (ataque) ou aliado caído (kit). Ganha contorno branco
+# colado no corpo, no 3D: pelo modelo (Agente3D.contorno) ou pelo cartão (personagem_cartao.gdshader). A sala de
+# teste 2D não desenha contorno.
+func _alvo_sob_mira() -> Combatant:
+	if room.mode != TestRoom.Mode.COMBAT or not room._player_ready() or room._mouse_on_hud(room.get_viewport().get_mouse_position()):
+		return null
+	var mouse := room._resolve_click(room.get_global_mouse_position())
+	var alvo := room._enemy_at(mouse)
+	return alvo if alvo else room.room_combat._fallen_at(mouse)
 
 
 # P1 (modelo A, Léo 02/11/2026): etiqueta junto da mira com a chance de acerto, a faixa de dano e,

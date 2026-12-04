@@ -99,6 +99,7 @@ func _link_at(screen: Vector2) -> int:
 const FOLLOW_REPATH := 0.3  # s: no máximo uma rota nova por seguidor a cada 0,3 s (o líder anda 180 px/s)
 const FOLLOW_ARRIVE := 10.0  # px: chegou ao lugar, para
 const FOLLOW_STALE := 16.0  # px: a rota só é refeita quando o lugar andou mais que isto (seguidor para a no máximo ~ARRIVE+STALE do lugar)
+const FOLLOW_CATCHUP := 1.35  # vezes a velocidade do líder, no máximo, para quem ficou para trás
 const FOLLOW_BLOCKED := 0.35  # s esperando alguém sair da frente antes de pedir rota que contorne
 
 
@@ -146,7 +147,7 @@ func _update_followers(delta: float) -> void:
 			_preso.erase(m)
 			continue
 		var step := room._iso(route[0]) - room._iso(m.pos)
-		var depois := m.pos.move_toward(route[0], TestRoom.SPEED * delta)
+		var depois := m.pos.move_toward(route[0], TestRoom.SPEED * _ritmo_seguidor(m) * delta)
 		var barreira := _quem_bloqueia(m, depois)
 		if barreira != null:
 			# Alguém (vivo ou caído) está na frente: espera; se demorar, a próxima rota já o conta como obstáculo.
@@ -174,6 +175,16 @@ func _update_followers(delta: float) -> void:
 		else:
 			room.follow_paths[m] = route
 		room.queue_redraw()
+
+
+# Ritmo do seguidor: na velocidade do líder quando está perto do lugar; quem ficou para trás (mais de 1,6x a distância
+# da formação) apressa até FOLLOW_CATCHUP vezes, para o grupo não se esticar nem perder o líder (Léo, 04/12: "ajusta o
+# follow ao principal"; provisório).
+func _ritmo_seguidor(m: Combatant) -> float:
+	var excesso := m.pos.distance_to(room.player.pos) - TestRoom.FOLLOW_DISTANCE * 1.6
+	if excesso <= 0.0:
+		return 1.0
+	return lerpf(1.0, FOLLOW_CATCHUP, clampf(excesso / (TestRoom.FOLLOW_DISTANCE * 1.5), 0.0, 1.0))
 
 
 # Rota do seguidor até `goal`; sem rota com os outros personagens como obstáculo, tenta só com paredes e coberturas

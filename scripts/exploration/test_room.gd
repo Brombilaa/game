@@ -240,6 +240,7 @@ var dicas_hud := RoomDicasHud.new(self)
 # Módulos da sala (separados de test_room.gd): a sala guarda o estado e repassa para eles; as funções
 # que o parque e o local3d trocam continuam aqui (seção "Repasses", no fim do arquivo).
 var room_combat := RoomCombat.new(self)
+var alvo_mira: Combatant = null  # alvo sob a mira no turno do agente (contorno branco; room_drawing._alvo_sob_mira)
 var room_gear := RoomGear.new(self)
 var room_ritual := RoomRitual.new(self)
 var room_descanso := RoomDescanso.new(self)  # pontos de descanso: descansar e preparar rituais
