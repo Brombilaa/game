@@ -106,7 +106,7 @@ func _tela_do_dado() -> void:
 	var r := {"pericia": "ocultismo", "quem": "Miguel", "dt": 12, "dado": 14, "bonus": 5, "total": 19, "passou": true}
 	var fechou := [false]
 	tela.fechada.connect(func(): fechou[0] = true)
-	tela.montar(r, 0.4)
+	tela.montar(r, 0.4, false)
 	var antes: Quaternion = tela.dado.q
 	for i in 8:
 		await process_frame
@@ -118,6 +118,23 @@ func _tela_do_dado() -> void:
 	tela._clique(_clique_mouse())
 	await process_frame
 	_check(fechou[0], "o clique depois do resultado fecha a tela")
+	# modelo C: espera o clique, rola no clique, só fecha depois do resultado
+	var tela2 := TelaD20.new()
+	root.add_child(tela2)
+	var fechou2 := [false]
+	tela2.fechada.connect(func(): fechou2[0] = true)
+	tela2.montar(r, 0.4)
+	for i in 6:
+		await process_frame
+	_check(tela2._estado == TelaD20.ESPERA and tela2._faixa.modulate.a == 0.0, "antes do clique o dado espera, sem resultado")
+	tela2._clique(_clique_mouse())
+	_check(tela2._estado == TelaD20.ROLANDO, "o clique no dado começa a rolagem")
+	tela2._clique(_clique_mouse())
+	await create_timer(1.3).timeout
+	_check(tela2._faixa.text == "SUCESSO" and tela2.impactos == 1, "o resultado dispara o impacto (ondas de choque)")
+	tela2._clique(_clique_mouse())
+	await process_frame
+	_check(fechou2[0], "clique depois do resultado fecha o modelo C")
 	_check(TelaD20.resultado_texto({"dado": 1, "passou": false}) == "FALHA CRÍTICA" and TelaD20.resultado_texto({"dado": 20, "passou": true}) == "SUCESSO CRÍTICO", "20 e 1 naturais têm faixa de crítico")
 
 
