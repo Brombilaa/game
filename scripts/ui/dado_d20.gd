@@ -24,8 +24,10 @@ var _t := 0.0
 var _dur := 2.6
 var _rodando := false
 var _alvo := Quaternion.IDENTITY
-var _w0 := 14.0
-var _fase := Vector3.ZERO
+var _eixo1 := Vector3.UP
+var _eixo2 := Vector3.RIGHT
+var _giro1 := 0.0
+var _giro2 := 0.0
 var _numero_visivel := 0  # durante o giro, o dado "sorteia" mostrando faces; este é o número da face da frente
 
 
@@ -72,7 +74,13 @@ func lancar(valor: int, duracao := 2.6) -> void:
 	_dur = duracao
 	_t = 0.0
 	_rodando = true
-	_fase = Vector3(randf() * 6.0, randf() * 6.0, randf() * 6.0)
+	_eixo1 = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5).normalized()
+	_eixo2 = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5).normalized()
+	if _eixo1.length() < 0.5 or _eixo2.length() < 0.5:
+		_eixo1 = Vector3(0.3, 0.8, 0.5).normalized()
+		_eixo2 = Vector3(-0.7, 0.2, 0.6).normalized()
+	_giro1 = PI * (4.0 + randf() * 2.0) * (1.0 if randf() < 0.5 else -1.0)
+	_giro2 = PI * (2.5 + randf() * 2.0) * (1.0 if randf() < 0.5 else -1.0)
 	var f := numeros.find(clampi(valor, 1, 20))
 	_alvo = Quaternion(normais[f], Vector3(0, 0, 1))
 	# gira o alvo em torno da frente até a aresta de cima ficar reta: o número fica de pé
@@ -95,12 +103,10 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var u := clampf(_t / _dur, 0.0, 1.0)
-	var vel := _w0 * pow(1.0 - u, 2.0)
-	var eixo := Vector3(sin(_t * 3.1 + _fase.x), cos(_t * 2.3 + _fase.y), sin(_t * 1.7 + _fase.z)).normalized()
-	q = (Quaternion(eixo, vel * delta) * q).normalized()
-	if u > 0.62:  # na reta final o dado se acomoda na face sorteada
-		var k := (u - 0.62) / 0.38
-		q = q.slerp(_alvo, k * k * 0.35 + 0.05).normalized()
+	# Trajetória determinística que termina exatamente na face sorteada: dois giros (eixos fixos) que desaceleram juntos
+	# até zero sobre o alvo. Nunca assenta numa face aleatória antes de ir para a certa, e não há salto no fim.
+	var resto := pow(1.0 - u, 3.0)
+	q = (Quaternion(_eixo1, _giro1 * resto) * Quaternion(_eixo2, _giro2 * resto) * _alvo).normalized()
 	if u >= 1.0:
 		q = _alvo
 		_rodando = false
