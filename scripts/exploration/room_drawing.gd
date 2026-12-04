@@ -494,6 +494,7 @@ func _preview_route(mouse: Vector2) -> PackedVector2Array:
 
 # Prévia sob o cursor no turno do agente: chance de acerto no inimigo ou custo do movimento.
 func _draw_preview(font: Font) -> void:
+	room.alvo_mira = _alvo_sob_mira()  # vale no próximo quadro do 3D (contorno no modelo ou no cartão)
 	if not room._player_ready() or room._mouse_on_hud(room.get_viewport().get_mouse_position()):
 		return
 	var screen_mouse := room.get_global_mouse_position()
@@ -501,10 +502,7 @@ func _draw_preview(font: Font) -> void:
 	var target := room._enemy_at(mouse)
 	var text := ""
 	var caido: Combatant = null if target else room.room_combat._fallen_at(mouse)
-	if caido:
-		_draw_target_outline(caido)  # mira no aliado caído (kit de primeiros socorros)
-	elif target:
-		_draw_target_outline(target)  # mira no inimigo (ataque)
+	if target:
 		var blocker := room._attack_blocker(room.player, target)
 		if blocker != "":
 			text = HudText.rejection_message(blocker)
@@ -523,36 +521,15 @@ func _draw_preview(font: Font) -> void:
 		room.draw_string(font, screen_mouse + Vector2(14, -8), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
 
 
-# Contorno branco leve em volta do alvo sob a mira (Léo, 04/12/2026): anel suave no chão e cápsula fina em volta do corpo,
-# para qualquer figura (sprite 2D, 3D ou provisória) e sem esconder o personagem.
-const ALVO_CONTORNO := Color(1, 1, 1, 0.55)
-const ALVO_CONTORNO_SUAVE := Color(1, 1, 1, 0.16)
-
-
-func _draw_target_outline(u: Combatant) -> void:
-	var at: Vector2 = room._iso(u.pos) + room.fx.offset_of(u)
-	var pulso := 0.85 + 0.15 * sin(Time.get_ticks_msec() / 160.0)
-	room.draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
-	room.draw_arc(Vector2.ZERO, 30.0, 0.0, TAU, 40, Color(1, 1, 1, ALVO_CONTORNO_SUAVE.a * 2.0 * pulso), 5.0)
-	room.draw_arc(Vector2.ZERO, 30.0, 0.0, TAU, 40, Color(1, 1, 1, ALVO_CONTORNO.a * pulso), 1.5)
-	room.draw_set_transform(Vector2.ZERO)
-	var corpo := Rect2(at + Vector2(-17.0, -CharacterSheet.HEIGHT - 6.0), Vector2(34.0, CharacterSheet.HEIGHT + 10.0))
-	if not u.is_alive():  # caído fica deitado: contorno largo e baixo
-		corpo = Rect2(at + Vector2(-101.0, -89.0), Vector2(150.0, 66.0))
-	var pts := PackedVector2Array()
-	var raio := minf(corpo.size.x, corpo.size.y) * 0.5 if not u.is_alive() else 14.0
-	var cantos := [
-		[Vector2(corpo.end.x - raio, corpo.position.y + raio), -PI * 0.5],
-		[Vector2(corpo.end.x - raio, corpo.end.y - raio), 0.0],
-		[Vector2(corpo.position.x + raio, corpo.end.y - raio), PI * 0.5],
-		[Vector2(corpo.position.x + raio, corpo.position.y + raio), PI],
-	]
-	for c in cantos:  # retângulo arredondado: um quarto de círculo por canto
-		for k in 9:
-			pts.append((c[0] as Vector2) + Vector2.from_angle(float(c[1]) + PI * 0.5 * k / 8.0) * raio)
-	pts.append(pts[0])
-	room.draw_polyline(pts, Color(1, 1, 1, ALVO_CONTORNO_SUAVE.a * pulso), 4.0, true)
-	room.draw_polyline(pts, Color(1, 1, 1, ALVO_CONTORNO.a * pulso), 1.2, true)
+# Alvo sob a mira no turno do agente (Léo, 04/12): inimigo (ataque) ou aliado caído (kit). Ganha contorno branco
+# colado no corpo, no 3D: pelo modelo (Agente3D.contorno) ou pelo cartão (personagem_cartao.gdshader). A sala de
+# teste 2D não desenha contorno.
+func _alvo_sob_mira() -> Combatant:
+	if room.mode != TestRoom.Mode.COMBAT or not room._player_ready() or room._mouse_on_hud(room.get_viewport().get_mouse_position()):
+		return null
+	var mouse := room._resolve_click(room.get_global_mouse_position())
+	var alvo := room._enemy_at(mouse)
+	return alvo if alvo else room.room_combat._fallen_at(mouse)
 
 
 # P1 (modelo A, Léo 02/11/2026): etiqueta junto da mira com a chance de acerto, a faixa de dano e,

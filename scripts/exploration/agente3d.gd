@@ -904,6 +904,21 @@ func _arma(mao: Node3D, cano: Vector3, topo: Vector3, metro: float, pecas: Array
 	return arma
 
 
+const CONTORNO_ALVO := preload("res://assets/3d/shaders/contorno_alvo.gdshader")
+static var _mat_contorno: ShaderMaterial
+var _contorno := false
+# Contorno branco em volta do corpo inteiro (arma na mão incluída) quando é o alvo sob a mira.
+func contorno(ligado: bool) -> void:
+	if ligado == _contorno:
+		return
+	_contorno = ligado
+	if _mat_contorno == null:
+		_mat_contorno = ShaderMaterial.new()
+		_mat_contorno.shader = CONTORNO_ALVO
+	for m in find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_overlay = _mat_contorno if ligado else null
+
+
 var _clarao := 0.0
 # Pisca branco ao levar o golpe (0 a 1).
 func clarao(a: float) -> void:

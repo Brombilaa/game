@@ -396,6 +396,8 @@ func _draw() -> void:
 			agentes[u].visible = agentes_usados.has(u)
 	if mode == Mode.EXPLORATION:
 		_draw_clue_hints()  # por cima dos recortes: a bolinha da árvore ficava escondida atrás da copa
+	if mode != Mode.COMBAT:
+		alvo_mira = null  # fora do combate ninguém fica contornado
 	if mode == Mode.COMBAT:
 		_apagar_destaques()
 		_draw_preview(font)
@@ -482,6 +484,7 @@ func _sprite3d(tex: Texture2D, src: Rect2, pivot: Vector2, scale: float, flip: b
 	m.set_shader_parameter("folha", tex)
 	m.set_shader_parameter("regiao", Vector4(src.position.x / ts.x, src.position.y / ts.y, src.size.x / ts.x, src.size.y / ts.y))
 	m.set_shader_parameter("espelhar", flip)
+	m.set_shader_parameter("contorno", drawing_key is Combatant and drawing_key == alvo_mira)  # alvo sob a mira
 	var g := _uniso(pos)
 	var feet := Vector3(g.x / 64.0, _altura(g), g.y / 64.0)
 	var right := Vector3(cos(PI / 4.0), 0.0, -sin(PI / 4.0))
@@ -542,6 +545,7 @@ func _model3d(pasta: String, pos: Vector2, anim: String, fase: float, dir: Chara
 	if drawing_key is Combatant and ag.espada:  # espada na mão só com ela equipada (troca de arma em combate)
 		ag.com_espada = str((drawing_key as Combatant).weapon.get("id", "")) == "espada"
 	ag.pose(anim, fase, continua)
+	ag.contorno(drawing_key is Combatant and drawing_key == alvo_mira)  # alvo sob a mira (ataque ou kit)
 	if drawing_key is Combatant:
 		ag.clarao(fx.white_alpha(drawing_key))
 	agentes_usados[drawing_key] = true
