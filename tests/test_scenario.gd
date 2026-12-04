@@ -25,16 +25,10 @@ func _init() -> void:
 	for cid in s.clues:
 		_check(s.clues[cid]["texto"] != "", "pista %s tem texto" % cid)
 
-	# Ordem das pistas: a árvore só depois das outras.
-	_check(not s.available_clues([]).has("arvore_simbolo"), "árvore bloqueada no início")
-	var seen := []
-	for cid in s.clues:
-		if s.clues[cid]["ordem"] == 1:
-			seen.append(cid)
-	_check(s.available_clues(seen).has("arvore_simbolo"), "árvore liberada depois das outras pistas")
-	_check(s.available_clues(["caio"]).has("arvore_simbolo"), "a árvore libera só com a pista essencial (extras opcionais)")
-	_check(bool(s.clues["balanco"].get("extra", false)) and not bool(s.clues["caio"].get("extra", false)), "extras vêm da lista opcionais do objetivo; o Caio não é extra")
-	_check(not s.available_clues(["marcas_pneu", "balanco"]).has("arvore_simbolo"), "extras sozinhos não liberam a árvore")
+	# Caio (Léo, 04/12): não há mais interação com ele vivo; a árvore é a única pista essencial e abre desde o início.
+	_check(not s.clues.has("caio"), "o parque não tem pista do Caio: os itens dele saem só depois da morte")
+	_check(s.available_clues([]).has("arvore_simbolo"), "a árvore está liberada desde o início")
+	_check(bool(s.clues["balanco"].get("extra", false)) and not bool(s.clues["arvore_simbolo"].get("extra", false)), "extras vêm da lista opcionais do objetivo; a árvore não é extra")
 	_check(s.clue_at(Vector2(1130, 235)) == "arvore_simbolo", "pista da árvore ao alcance")
 	_check(s.clue_at(Vector2(640, 20)) == "", "nenhuma pista no vazio")
 	_check(s.triggers_after("arvore_simbolo").size() == 1, "a árvore dispara o combate")

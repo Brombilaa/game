@@ -209,7 +209,6 @@ func _testes_novos() -> void:
 	await process_frame
 	Missao1.marcar("teste_%s_arvore_simbolo_rastros_passou" % Missao1.local)
 	Missao1.marcar("teste_%s_arvore_simbolo_invocacao_falhou" % Missao1.local)
-	parque.seen_clues.append("caio")  # a árvore só abre depois do Caio
 	parque._inspect("arvore_simbolo")
 	var t: String = parque.dialog_text.text
 	_check(t.contains("giz e cinzas") and t.contains("DT 12") and t.contains("DT 15") and not t.contains("símbolos de Invocação"), "árvore: passou a primeira camada e falhou a segunda")

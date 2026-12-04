@@ -1,7 +1,7 @@
 {
 	"_comentario": "Dica falada para achar pista (Léo, 30/11/2026). Chave = id da pista ESSENCIAL; a fala toca depois de DicaPista.ESPERA s sem examinar nada novo no lugar. Aponta a área, não o objeto. Textos provisórios do Claude, para o Léo revisar (até 100 letras).",
 	"dicas": {
-		"caio": {"quem": "nikolai", "texto": "Antes de mexer em qualquer coisa, o Caio está perto da van. Vamos falar com ele."},
+		"arvore_simbolo": {"quem": "nikolai", "texto": "Aquela árvore no fundo do parque tem uma marca vermelha no tronco. Vamos olhar de perto."},
 		"ficha_desaparecidos": {"quem": "miguel", "texto": "Delegacia sempre guarda papel de desaparecido. O arquivo deve ter algo."},
 		"chaveiro_recepcao": {"quem": "fernando", "texto": "A recepção parece mexida às pressas. Dê outra olhada no balcão."},
 		"fichario": {"quem": "nikolai", "texto": "Biblioteca registra quem leva o quê. Procure onde ficam as fichas."},

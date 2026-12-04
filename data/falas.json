@@ -1,19 +1,5 @@
 {
 	"_comentario": "Falas curtas por pista (2 a 4, sem escolhas), tocadas na caixa com retrato (CaixaFala) logo depois do texto da pista. Chave: <cenario>/<pista>. Só o grupo (Fernando, Nikolai, Miguel) fala, entre si (Léo, 15/11); quem = id do personagem (retrato em assets/sprites/retratos). Na cripta a Letícia acordada também fala. Revisão 22/11 (Léo: 'frases desconexas que fogem do roteiro'): cada fala comenta o que a pista mostra (sem repetir as falas soltas) e segue o roteiro da missão 1; as falas soltas (falas_soltas.json) ficam para o clima e para guiar o grupo. Personalidades: Miguel carismático e ácido (e cuida de tudo que é religião), Nikolai reservado e observador, Fernando tático e prático. Textos provisórios do Claude, para o Léo revisar.",
-	"parque/caio": [
-		{
-			"quem": "nikolai",
-			"texto": "Miçangas com nó torto. Foi uma criança que fez."
-		},
-		{
-			"quem": "miguel",
-			"texto": "Ele usava por baixo da manga. O veterano tinha pudor de mostrar que é pai."
-		},
-		{
-			"quem": "fernando",
-			"texto": "Quem usar, cuida. Um dia essa pulseira volta para a filha dele."
-		}
-	],
 	"parque/marcas_pneu": [
 		{
 			"quem": "nikolai",

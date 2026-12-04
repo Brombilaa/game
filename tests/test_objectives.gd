@@ -36,12 +36,11 @@ func _init() -> void:
 	o = Objectives.from_data(lista, ["a", "b", "t"], tem, true)
 	_check(o[2]["feito"] and o[3]["texto"] == Objectives.COMBAT_TEXT and o[3]["atual"], "marca conclui; em combate o atual é sobreviver")
 	var parque := Scenario.load_id("parque")
-	_check(parque.objetivos.size() == 2, "parque.json tem os objetivos no formato comum")
-	var sem_saque := parque.clues.duplicate()
-	sem_saque.erase("mochila_piquenique")  # esconderijo opcional (16/11): fora dos objetivos e do caminho antigo
-	var antigo := Objectives.build(sem_saque, ["caio"], false)
-	var novo := Objectives.from_data(parque.objetivos, ["caio"], tem, false)
-	_check(antigo.size() == novo.size() and novo[0]["feito"] and novo[0]["detalhe"] == "1/1", "parque: só o Caio é essencial, os 4 extras são opcionais (sem texto no HUD) (%s)" % str(novo))
+	_check(parque.objetivos.size() == 1, "parque.json tem os objetivos no formato comum")
+	var novo := Objectives.from_data(parque.objetivos, [], tem, false)
+	_check(novo.size() == 1 and not novo[0]["feito"] and novo[0]["detalhe"] == "0/1", "parque: só o símbolo da árvore é essencial, os 4 extras são opcionais (sem texto no HUD) (%s)" % str(novo))
+	novo = Objectives.from_data(parque.objetivos, ["arvore_simbolo"], tem, false)
+	_check(novo[0]["feito"] and novo[0]["detalhe"] == "1/1", "parque: examinar a árvore conclui o objetivo")
 	# Fazenda (Léo, 29/11): limpar o pátio libera o poço; o x/y vazio não aparece e "Descer o poço" fica ??? até lá
 	var fz := Scenario.load_id("fazenda")
 	var fm := {}
