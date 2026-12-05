@@ -138,12 +138,12 @@
 			"requer": "fazenda_limpa",
 			"falas": [
 				{
-					"quem": "fernando",
-					"texto": "Pátio limpo. Ninguém desce sem olhar cada canto da fazenda."
+					"quem": "miguel",
+					"texto": "Revirar a fazenda toda antes do poço? Quero adicional de risco, noturno..."
 				},
 				{
-					"quem": "miguel",
-					"texto": "Cada canto, sempre eu no feno. Quero adicional de risco, noturno e insalubridade."
+					"quem": "nikolai",
+					"texto": "...e de insalubridade. Reviramos tudo, depois a gente manda a conta."
 				}
 			]
 		},
