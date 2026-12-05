@@ -7270,7 +7270,8 @@
    "trecho": 4,
    "marca": "cripta_trecho4",
    "provisorio": true,
-   "cena": "cripta_ghular"
+   "cena": "cripta_ghular",
+   "autosave": true
   },
   {
    "id": "trecho4_1",
@@ -7287,7 +7288,8 @@
    "trecho": 4,
    "marca": "cripta_trecho4",
    "provisorio": true,
-   "cena": "cripta_ghular"
+   "cena": "cripta_ghular",
+   "autosave": true
   },
   {
    "id": "trecho4_2",
@@ -7304,7 +7306,8 @@
    "trecho": 4,
    "marca": "cripta_trecho4",
    "provisorio": true,
-   "cena": "cripta_ghular"
+   "cena": "cripta_ghular",
+   "autosave": true
   }
  ],
  "inimigos": [
