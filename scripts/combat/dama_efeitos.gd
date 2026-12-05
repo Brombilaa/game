@@ -11,14 +11,44 @@ const A := "res://assets/vfx/kenney/kenney_smoke_atlas/"
 # Atlas de fumaça: quadros de 256 px em grade (CREDITOS.md).
 const GRADE := {"fumaca_preta": 5, "nuvem_branca": 5, "gas_verde": 3, "explosao": 3, "clarao": 3}
 
-const SANGUE := Color(0.42, 0.02, 0.03)
-const ACIDO := Color(0.42, 0.55, 0.12)
-const ROXO := Color(0.36, 0.16, 0.5)
+const SANGUE := Color(0.58, 0.03, 0.05)
+const ACIDO := Color(0.55, 0.72, 0.16)
+const ROXO := Color(0.52, 0.24, 0.72)
 const LARANJA := Color(0.85, 0.4, 0.08)
-const MIASMA := Color(0.2, 0.32, 0.36)
-const POEIRA := Color(0.3, 0.24, 0.2)
+const MIASMA := Color(0.3, 0.44, 0.48)
+const POEIRA := Color(0.45, 0.38, 0.3)
 
 static var _tex := {}
+static var _shader: Shader
+# As texturas da Kenney são branco no preto (sem transparência): o brilho vira a transparência e a cor vem do efeito,
+# assim dá para fazer efeito escuro (sangue, fumaça) sem somar luz. Os atlas de fumaça já têm transparência.
+const SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform vec4 cor : source_color = vec4(1.0);
+uniform float alfa = 1.0;
+uniform bool luma = true;
+uniform int billboard = 0;  // 0 nada, 1 de frente para a câmera, 2 só gira em Y
+uniform vec2 uv_escala = vec2(1.0);
+uniform vec2 uv_desloca = vec2(0.0);
+void vertex() {
+	UV = UV * uv_escala + uv_desloca;
+	if (billboard == 1) {
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+		MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0, 0, 0), vec4(0, length(MODEL_MATRIX[1].xyz), 0, 0), vec4(0, 0, length(MODEL_MATRIX[2].xyz), 0), vec4(0, 0, 0, 1));
+	} else if (billboard == 2) {
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(vec4(normalize(cross(vec3(0.0, 1.0, 0.0), INV_VIEW_MATRIX[2].xyz)), 0.0), vec4(0.0, 1.0, 0.0, 0.0), vec4(normalize(cross(INV_VIEW_MATRIX[0].xyz, vec3(0.0, 1.0, 0.0))), 0.0), MODEL_MATRIX[3]);
+		MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0, 0, 0), vec4(0, length(MODEL_MATRIX[1].xyz), 0, 0), vec4(0, 0, length(MODEL_MATRIX[2].xyz), 0), vec4(0, 0, 0, 1));
+	}
+}
+void fragment() {
+	vec4 t = texture(tex, UV);
+	float m = luma ? max(t.r, max(t.g, t.b)) * t.a : t.a;
+	ALBEDO = luma ? cor.rgb : cor.rgb * t.rgb;
+	ALPHA = clamp(m * (luma ? 1.8 : 1.0) * cor.a * alfa, 0.0, 1.0);  // o branco das texturas é suave: reforça
+}
+"""
 
 var mundo: Node  # o SubViewport do mundo 3D da sala
 var arvore: SceneTree
@@ -37,26 +67,30 @@ static func _t(caminho: String) -> Texture2D:
 	return _tex[caminho]
 
 
-func _mat(tex: Texture2D, cor: Color, aditivo := false) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if aditivo else BaseMaterial3D.BLEND_MODE_MIX
-	m.albedo_texture = tex
-	m.albedo_color = cor
-	m.disable_fog = true  # acima da névoa da cripta (ver DamaVisual._mat_transp)
-	m.render_priority = 12
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.no_depth_test = false
+# `aditivo`: brilho (olho da laranja, faíscas) é mais forte, com a cor clareada; o resto é mistura normal.
+func _mat(tex: Texture2D, cor: Color, aditivo := false, billboard := 0) -> ShaderMaterial:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.render_priority = 12  # acima da névoa da cripta (ver DamaVisual._mat_transp)
+	m.set_shader_parameter("tex", tex)
+	m.set_shader_parameter("cor", cor.lightened(0.25) if aditivo else cor)
+	m.set_shader_parameter("luma", not tex.resource_path.contains("smoke_atlas"))
+	m.set_shader_parameter("billboard", billboard)
 	return m
+
+
+static func _sumir(tw: Tween, m: ShaderMaterial, vida: float) -> void:
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("alfa", v), 1.0, 0.0, vida)
 
 
 # Cartão virado para a câmera: cresce de `de` a `ate` (unidades 3D) e some em `vida` s.
 func cartao(tex: String, pos: Vector3, cor: Color, de: float, ate: float, vida: float, aditivo := false, sobe := 0.0) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE
-	var m := _mat(_t(tex), cor, aditivo)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var m := _mat(_t(tex), cor, aditivo, 1)
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = m
@@ -66,7 +100,7 @@ func cartao(tex: String, pos: Vector3, cor: Color, de: float, ate: float, vida: 
 	mundo.add_child(mi)
 	var tw := mi.create_tween().set_parallel(true)
 	tw.tween_property(mi, "scale", Vector3.ONE * ate, vida).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(m, "albedo_color:a", 0.0, vida).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_sumir(tw, m, vida)
 	if sobe != 0.0:
 		tw.tween_property(mi, "position:y", pos.y + sobe, vida)
 	tw.chain().tween_callback(mi.queue_free)
@@ -77,11 +111,11 @@ func cartao(tex: String, pos: Vector3, cor: Color, de: float, ate: float, vida: 
 func fumaca(atlas: String, pos: Vector3, cor: Color, tam: float, vida: float, sobe := 0.4) -> void:
 	var mi := cartao(A + atlas + ".png", pos, cor, tam * 0.6, tam, vida, false, sobe)
 	var n: int = GRADE.get(atlas, 1)
-	var m: StandardMaterial3D = mi.material_override
-	m.uv1_scale = Vector3(1.0 / n, 1.0 / n, 1.0)
+	var m: ShaderMaterial = mi.material_override
+	m.set_shader_parameter("uv_escala", Vector2(1.0 / n, 1.0 / n))
 	var quadro := func(f: float) -> void:
 		var i := mini(int(f), n * n - 1)
-		m.uv1_offset = Vector3(float(i % n) / n, float(i / n) / n, 0.0)
+		m.set_shader_parameter("uv_desloca", Vector2(float(i % n) / n, float(i / n) / n))
 	mi.create_tween().tween_method(quadro, 0.0, float(n * n), vida)
 
 
@@ -100,7 +134,7 @@ func mancha(tex: String, pos: Vector3, cor: Color, tam: float, dura := 6.0) -> v
 	var tw := mi.create_tween()
 	tw.tween_property(mi, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(dura)
-	tw.tween_property(m, "albedo_color:a", 0.0, 2.0)
+	_sumir(tw, m, 2.0)
 	tw.tween_callback(mi.queue_free)
 
 
@@ -118,17 +152,16 @@ func onda(pos: Vector3, cor: Color, ate: float, vida: float, tex := "circle_03.p
 	mundo.add_child(mi)
 	var tw := mi.create_tween().set_parallel(true)
 	tw.tween_property(mi, "scale", Vector3.ONE * ate, vida).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tw.tween_property(m, "albedo_color:a", 0.0, vida)
+	_sumir(tw, m, vida)
 	tw.chain().tween_callback(mi.queue_free)
 
 
 # Gotas que voam de `pos` (sangue, ácido, lascas).
-func gotas(pos: Vector3, cor: Color, qtd: int, forca: float, tex := "circle_01.png", tam := 0.12) -> void:
+func gotas(pos: Vector3, cor: Color, qtd: int, forca: float, tex := "circle_01.png", tam := 0.2) -> void:
 	for i in qtd:
 		var q := QuadMesh.new()
 		q.size = Vector2.ONE * tam * randf_range(0.6, 1.4)
-		var m := _mat(_t(K + tex), cor)
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		var m := _mat(_t(K + tex), cor, false, 1)
 		var mi := MeshInstance3D.new()
 		mi.mesh = q
 		mi.material_override = m
@@ -140,7 +173,7 @@ func gotas(pos: Vector3, cor: Color, qtd: int, forca: float, tex := "circle_01.p
 			mi.position = pos + v * t + Vector3(0, -4.9 * t * t, 0)
 		var tw := mi.create_tween().set_parallel(true)
 		tw.tween_method(voo, 0.0, vida, vida)
-		tw.tween_property(m, "albedo_color:a", 0.0, vida).set_ease(Tween.EASE_IN)
+		_sumir(tw, m, vida)
 		tw.chain().tween_callback(mi.queue_free)
 
 
@@ -148,8 +181,7 @@ func gotas(pos: Vector3, cor: Color, qtd: int, forca: float, tex := "circle_01.p
 func projetil(de: Vector3, ate: Vector3, cor: Color, vida: float, chegou: Callable) -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * 0.45
-	var m := _mat(_t(K + "circle_01.png"), cor)
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var m := _mat(_t(K + "circle_01.png"), cor, false, 1)
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = m
@@ -188,8 +220,8 @@ func golpe(id: String, de: Vector3, alvos: Array[Vector3], ponto: Vector3, raio 
 			for p in alvos:
 				for k in 5:
 					var meio := de.lerp(p + Vector3(0, 1.0, 0), randf_range(0.3, 0.9)) + Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.3), randf_range(-0.3, 0.3))
-					cartao(K + "trace_03.png", meio, Color(0.55, 0.05, 0.06, 0.9), 0.5, 1.2, 0.35)
-				gotas(p + Vector3(0, 1.0, 0), SANGUE, 14, 2.0)
+					cartao(K + "trace_03.png", meio, Color(0.62, 0.05, 0.06, 1.0), 0.6, 1.5, 0.6)
+				gotas(p + Vector3(0, 1.0, 0), SANGUE, 18, 2.0)
 				mancha(K + "circle_01.png", p, Color(SANGUE, 0.85), 1.2)
 		"verde":  # Prisão de Tentáculos: o chão estoura onde ele está
 			for p in alvos:
@@ -226,8 +258,7 @@ func golpe(id: String, de: Vector3, alvos: Array[Vector3], ponto: Vector3, raio 
 func _gota_caindo(alvo: Vector3) -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.06, 0.3)
-	var m := _mat(_t(K + "trace_02.png"), Color(SANGUE, 0.9))
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	var m := _mat(_t(K + "trace_02.png"), Color(SANGUE, 0.9), false, 2)
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = m
