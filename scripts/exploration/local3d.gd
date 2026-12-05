@@ -714,7 +714,7 @@ func _dama_modelo() -> DamaModelo3D:
 
 # A Dama com o modelo do Blender (DamaModelo3D, do DamaVisual): a folha 2D dela não é desenhada.
 func _model3d(pasta: String, pos: Vector2, anim: String, fase: float, dir: CharacterSheet.Dir) -> bool:
-	if chefe_dama != null and drawing_key == chefe_dama.dama:
+	if chefe_dama != null and drawing_key is Combatant and drawing_key == chefe_dama.dama:
 		var m: DamaModelo3D = chefe_dama.visual.modelo
 		if m != null and is_instance_valid(m):
 			return true

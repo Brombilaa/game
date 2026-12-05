@@ -12,12 +12,12 @@ static var pular := DisplayServer.get_name() == "headless"
 # Planos: [início (s), ponto a enquadrar (osso ou "corpo"), altura extra, zoom a mais sobre o do combate (1.0 = 2x)].
 # Provisórios do Claude, seguindo os planos da versão do Blender.
 const PLANOS := [
-	[0.0, "flor_central_2", 0.0, 1.0],   # 1. a cabeça (flor de dentes) convulsiona
-	[2.6, "corpo", 1.6, 0.15],           # 2. a criatura inteira pulsa, expande e contrai
-	[6.0, "peito", 0.2, 0.8],            # 3. as vinhas deformam e viram gosma no peito
-	[9.0, "flor_central_2", 0.0, 0.6],   # 4. o guincho
-	[12.0, "corpo", 1.2, 0.35],          # 5. ela se reduz
-	[15.0, "corpo", 0.4, 0.75],          # 6. sobram os restos de Roberto
+	[0.0, "flor_central_2", 0.0, 1.2],   # 1. a cabeça (flor de dentes) convulsiona
+	[2.6, "corpo", 1.6, 0.1],            # 2. a criatura inteira pulsa, expande e contrai
+	[6.0, "corpo", 0.7, 1.4],            # 3. as vinhas deformam e viram gosma no peito
+	[9.0, "flor_central_2", 0.0, 0.9],   # 4. o guincho
+	[12.0, "corpo", 1.2, 0.3],           # 5. ela se reduz
+	[15.0, "corpo", 0.4, 1.1],           # 6. sobram os restos de Roberto
 ]
 const GRITOS := [9.4, 11.0]
 const GOSMA_INICIO := 5.5  # o material escurece e fica molhado daqui até o fim
@@ -120,9 +120,9 @@ func _process(delta: float) -> void:
 		return
 	_relogio += delta
 	var cam: Camera2D = room.camera
-	_cam_pos = _cam_pos.lerp(_cam_alvo, 1.0 - exp(-2.0 * delta))
+	_cam_pos = _cam_pos.lerp(_cam_alvo, 1.0 - exp(-3.0 * delta))
 	cam.position = _cam_pos.round()
-	_zoom = lerpf(_zoom, _zoom_alvo * float(Cinema.ZOOM_REL[cinema.modo]) if cinema else _zoom_alvo, 1.0 - exp(-2.0 * delta))
+	_zoom = lerpf(_zoom, _zoom_alvo * float(Cinema.ZOOM_REL[cinema.modo]) if cinema else _zoom_alvo, 1.0 - exp(-3.0 * delta))
 	cam.zoom = Vector2(_zoom, _zoom)
 	room.queue_redraw()
 

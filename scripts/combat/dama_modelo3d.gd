@@ -40,8 +40,20 @@ var em_cena := false  # a cena da transformação (ou da morte) está mostrando 
 static var desligado := false  # capturas de "antes": as formas provisórias no lugar do modelo
 
 
+static var _cena_glb: PackedScene
+static var _tentou := false
+
+
+# O glb está no Git LFS: sem o LFS (o teste do CI baixa só os ponteiros) a importação falha e a Dama volta às formas
+# provisórias do DamaVisual em vez de quebrar.
 static func existe() -> bool:
-	return not desligado and ResourceLoader.exists(ARQUIVO)
+	if desligado:
+		return false
+	if not _tentou:
+		_tentou = true
+		if ResourceLoader.exists(ARQUIVO):
+			_cena_glb = load(ARQUIVO) as PackedScene
+	return _cena_glb != null
 
 
 # Deslocamento (px do jogo, 64 por unidade 3D) da flor `cor` a partir do centro da Dama. Vale sem janela (testes).
@@ -55,7 +67,8 @@ static func deslocamento_flor(cor: String) -> Vector2:
 func _init() -> void:
 	name = "DamaModelo3D"
 	process_priority = 50  # depois do AnimationPlayer: as flores fechadas continuam fechadas em qualquer clipe
-	cena = (load(ARQUIVO) as PackedScene).instantiate()
+	existe()
+	cena = _cena_glb.instantiate()
 	add_child(cena)
 	cena.scale = Vector3.ONE * ESCALA
 	cena.rotation.y = giro

@@ -35,7 +35,7 @@ func _initialize() -> void:
 	if a.has("encostar"):  # o grupo a uns 4 m da Dama, na frente do altar (para os golpes alcançarem)
 		var offs2 := [Vector2(0, 0), Vector2(60, 30), Vector2(-60, 30)]
 		for i in room.party.size():
-			room.party[i].pos = roberto.pos + Vector2(40, 210) + offs2[i]
+			room.party[i].pos = roberto.pos + Vector2(0, 175) + offs2[i]
 	room._start_combat()
 	roberto.pv = 3
 	room._show_attack(room.player, roberto, {"ok": true, "hit": true, "damage": 3, "crit": false, "blocked": false})
@@ -131,6 +131,15 @@ func _initialize() -> void:
 				await process_frame
 				t += root.get_process_delta_time() if false else 1.0 / 30.0
 			room.popups.clear()
+	if a.has("perto"):  # a troca de turno devolve a câmera ao grupo: segura o enquadramento até a captura
+		for i in 6:
+			room.camera.zoom = Vector2(1.7, 1.7)
+			if a.has("encostar"):  # entre a Dama e o grupo, um pouco mais aberto: os efeitos caem no grupo
+				room.camera.zoom = Vector2(1.25, 1.25)
+				room.cam_pan = (room._iso(dama.pos) - room._iso(room.player.pos)) * 0.5 + Vector2(0, -70)
+			else:
+				room.cam_pan = (room._iso(dama.pos) - room._iso(room.player.pos)) + Vector2(0, -150)
+			await process_frame
 	root.get_texture().get_image().save_png(a[0])
 	print("ok ", a[0])
 	quit()
