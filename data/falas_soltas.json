@@ -133,6 +133,21 @@
 			]
 		},
 		{
+			"id": "fazenda_limpa",
+			"area": "fazenda",
+			"requer": "fazenda_limpa",
+			"falas": [
+				{
+					"quem": "fernando",
+					"texto": "Pátio limpo. Antes de descer, vasculhem tudo por aqui."
+				},
+				{
+					"quem": "nikolai",
+					"texto": "Celeiro, poço, cada canto. Lá embaixo não haverá volta."
+				}
+			]
+		},
+		{
 			"id": "fazenda_1",
 			"area": "fazenda",
 			"falas": [
