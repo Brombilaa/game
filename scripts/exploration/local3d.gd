@@ -415,6 +415,8 @@ func _zonas() -> void:
 			if z.has("marca") and Missao1.tem(str(z["marca"])):
 				continue
 			if bool(z.get("autosave", false)):  # salão da cripta (Léo, 04/12): salva ao entrar, antes de os cultistas perceberem o grupo
+				if z.has("chegada_save"):  # o save abre no pé da rampa do salão (dados.chegadas), não no início da cripta
+					Missao1.chegada = str(z["chegada_save"])
 				Progresso.autosalvar(self, _area_id(), _place_label())
 			if z.has("cena") and CenaRoteiro.existe(str(z["cena"])) and not Missao1.tem(str(z["cena"])):  # o trecho abre com uma cena (o discurso do Ghular no salão); a marca da cena é o id dela
 				_revelar_com_cena(z)
