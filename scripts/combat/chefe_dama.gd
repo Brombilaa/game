@@ -18,7 +18,6 @@ extends RefCounted
 
 const ID := "dama_sangue"
 const ARQUIVO := "res://data/dama_sangue.json"
-const RAIO_FLORES := 80.0  # px do centro da Dama até cada flor (provisório)
 
 var room  # sala de combate (local3d.gd); sem tipo para não criar dependência circular
 var dama: Combatant
@@ -83,9 +82,9 @@ func _novo_corpo(nome: String, at: Vector2) -> void:
 	visual.corpo_criar(c)
 
 
-# Posição da flor `i` (0 a 6) na coroa em volta da Dama.
+# Posição da flor `i` (0 a 6): no chão, embaixo da orquídea do modelo do Blender (DamaModelo3D, 05/12).
 func pos_flor(i: int) -> Vector2:
-	return dama.pos + Vector2.from_angle(-PI / 2.0 + TAU * i / 7.0) * RAIO_FLORES
+	return dama.pos + DamaModelo3D.deslocamento_flor(str(d["flores"][i]["id"]))
 
 
 func _abrir(f: Dictionary, vulneravel: bool) -> void:
@@ -164,6 +163,11 @@ func _atualizar_alvos() -> void:
 
 # Chamado pela sala depois de cada golpe, ritual ou item. Trata flor murcha, corpo salvo, prisão quebrada e a fase 2.
 func ao_impacto(alvo: Combatant) -> void:
+	if alvo != null and alvo.is_alive():
+		if alvo == dama:
+			visual.ferida()
+		elif not flor_de(alvo).is_empty():
+			visual.ferida_flor()
 	if alvo == null or alvo.is_alive() or _avisados.has(alvo):
 		if alvo == dama:
 			_checar_fase2_por_vida()
@@ -238,6 +242,7 @@ func _entrar_fase2() -> void:
 	_atualizar_alvos()
 	room._log(str(d["fase2"]["registro"]))
 	visual.anunciar(str(d["fase2"]["texto"]), Color(0.75, 0.05, 0.08), true)
+	visual.fase2()
 	room.fx.shake_time = 0.5
 	room.fx.shake_px = 6.0
 	room.queue_redraw()
@@ -419,8 +424,11 @@ func _usar(id: String) -> void:
 	var h: Dictionary = d["habilidades"][id]
 	var nome := str(h["nome"])
 	room._popup(dama.pos, nome.to_upper(), "crit")
-	visual.habilidade(id)
+	var golpe: float = visual.habilidade(id)
+	if golpe > 0.0:
+		await _pausa(golpe)  # o dano cai no golpe do clipe da flor
 	var alvos: Array[Combatant] = []
+	var ponto := dama.pos if id == "grito_confusao" else Vector2.INF  # centro da área, para o efeito
 	match id:
 		"visao_macabra":
 			var m := _mais_perto(float(h["alcance_m"]))
@@ -467,6 +475,7 @@ func _usar(id: String) -> void:
 		"miasma_fetido", "chuva_sangue":
 			var p := _melhor_ponto(float(h["alcance_m"]), float(h["raio_m"]))
 			if p != Vector2.INF:
+				ponto = p
 				_virar(p)
 				visual.zona(p, _px(float(h["raio_m"])), id)
 				for m in _de_pe():
@@ -475,6 +484,7 @@ func _usar(id: String) -> void:
 							_ferir(m, _dano(h), nome)
 						_cond(m, str(h["condicao"]))
 						alvos.append(m)
+	visual.efeito(id, alvos, ponto, _px(float(h.get("raio_m", 0.0))))
 	if alvos.is_empty():
 		room._log("%s não alcança ninguém." % nome)
 	room.queue_redraw()
@@ -568,9 +578,13 @@ func _empunhar(id: String) -> void:
 
 func _atacar(alvo: Combatant) -> void:
 	room.ai._note_attack(dama, alvo)
+	var golpe: float = visual.ataque_basico(str(dama.weapon["id"]), alvo)
+	if golpe > 0.0:
+		await _pausa(golpe)
 	var r: Dictionary = room.rules.attack(dama, alvo, room._sight_blockers(), room.covers)
 	if r.get("hit", false) and alvo.is_alive() and str(dama.weapon["id"]) == "espinhos_dama" and room.rules.rng.randf() < 0.25:
 		room.rules.apply_condition(alvo, "sangrando")  # disparar espinhos: 25% de sangrar (provisório)
+	visual.efeito("longo" if str(dama.weapon["id"]) == "pancada_dama" else "cuspe", [alvo])
 	room._show_attack(dama, alvo, r)
 	while room.fx.blocking() and room.mode == room.Mode.COMBAT:
 		await room.get_tree().process_frame

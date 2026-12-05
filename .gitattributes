@@ -62,3 +62,5 @@ assets/sprites/diario/*.png -filter -diff -merge -text
 assets/sprites/diario/*.jpg -filter -diff -merge -text
 assets/sprites/diario/esbocos/*.png -filter -diff -merge -text
 assets/sprites/diario/rabiscos/*.png -filter -diff -merge -text
+# Modelo 3D da Dama de Sangue (33 MB, com texturas embutidas) vai pelo LFS.
+assets/3d/dama/*.glb filter=lfs diff=lfs merge=lfs -text

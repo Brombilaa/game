@@ -17,6 +17,9 @@ const SANGUE := Color(0.55, 0.03, 0.05)
 const VINHA := Color(0.22, 0.05, 0.06)
 const PELE := Color(0.86, 0.72, 0.62)
 const MURCHA := Color(0.24, 0.17, 0.1)
+# Roberto cai sobre o altar da cripta (o ponto dele em cripta.json fica dentro do altar): o modelo do Blender fica no
+# tampo, a 0,9 unidade do chão (medido na captura de 05/12). Provisório do Claude.
+const ALTAR := 0.9
 
 static var estilo := "A"  # provisório até a escolha do Léo
 
@@ -27,6 +30,7 @@ var nos := {}  # "flor_<id>", "corpo_<n>" ou o Combatant do tentáculo da prisã
 var _tempo := 0.0
 var _faixa: CanvasLayer
 var _faixa_tw: Tween
+var modelo: DamaModelo3D  # o modelo do Blender (05/12); sem ele, as flores e a Dama usam as formas provisórias
 
 
 static func criar(sala, c) -> DamaVisual:
@@ -125,6 +129,7 @@ func sync() -> void:
 	if chefe == null or not _garantir_raiz():
 		return
 	_tempo += room.get_process_delta_time()
+	_garantir_modelo()
 	for f: Dictionary in chefe.flores:
 		_sync_flor(f)
 	for c: Dictionary in chefe.corpos:
@@ -152,6 +157,86 @@ func encerrar() -> void:
 		if e.has("no") and is_instance_valid(e["no"]):
 			(e["no"] as Node).queue_free()
 		nos.erase(k)
+
+
+# --- Modelo do Blender -------------------------------------------------------------------------------
+
+func _garantir_modelo() -> void:
+	if modelo != null and is_instance_valid(modelo):
+		return
+	if not DamaModelo3D.existe():
+		return
+	modelo = DamaModelo3D.new()
+	_mundo().add_child(modelo)  # fora da raiz: a cena da transformação mostra o modelo antes das flores e pendurados
+	modelo.position = _em3d(chefe.dama.pos, ALTAR)
+	for f: Dictionary in chefe.flores:
+		var cor := str(f["dados"]["id"])
+		match str(f["estado"]):
+			"fechada":
+				modelo.fechar_flor(cor, false, false)
+			"murcha":
+				modelo.fechar_flor(cor, true, false)
+
+
+func _cor_da_habilidade(id: String) -> String:
+	for f: Dictionary in chefe.flores:
+		if str(f["dados"]["habilidade"]) == id:
+			return str(f["dados"]["id"])
+	return ""
+
+
+# Segundos até o golpe do clipe (0 sem modelo): o ChefeDama espera isso antes do dano.
+func _golpe(clip: String, alvo: Combatant = null) -> float:
+	if modelo == null or not is_instance_valid(modelo):
+		return 0.0
+	if alvo == null:  # habilidade: a maioria mira quem está mais perto
+		for m: Combatant in chefe._de_pe():
+			if alvo == null or chefe.dama.pos.distance_to(m.pos) < chefe.dama.pos.distance_to(alvo.pos):
+				alvo = m
+	if alvo != null:
+		modelo.mirar(_em3d(alvo.pos))
+	modelo.tocar(clip)
+	return float(DamaModelo3D.IMPACTO.get(clip, 0.8))
+
+
+# Ataque básico: pancada = chicote do tentáculo longo; espinhos = cuspe ácido (provisório do Claude, 05/12).
+func ataque_basico(arma: String, alvo: Combatant = null) -> float:
+	return _golpe("longo" if arma == "pancada_dama" else "cuspe", alvo)
+
+
+var _fx: DamaEfeitos
+
+
+# Efeito do golpe (DamaEfeitos), no momento do impacto. `alvos`: Combatants atingidos; `ponto`: centro da área.
+func efeito(id: String, alvos: Array, ponto := Vector2.INF, raio_px := 0.0) -> void:
+	if modelo == null or not is_instance_valid(modelo) or _mundo() == null:
+		return
+	if _fx == null:
+		_fx = DamaEfeitos.criar(_mundo())
+	var cor := _cor_da_habilidade(id)
+	if cor == "":
+		cor = id  # "longo" e "cuspe"
+	var de: Vector3 = modelo.osso("flor_%s_2" % cor) if DamaModelo3D.CORES.has(cor) else modelo.osso("flor_central_2")
+	var ps: Array[Vector3] = []
+	for m in alvos:
+		ps.append(_em3d((m as Combatant).pos))
+	_fx.golpe(cor, de, ps, _em3d(ponto) if ponto != Vector2.INF else Vector3.INF, raio_px / 64.0)
+
+
+func ferida() -> void:
+	if modelo != null and is_instance_valid(modelo) and not modelo.ap.current_animation.begins_with("perder_flor"):
+		if modelo.ap.current_animation in [modelo._base, ""]:
+			modelo.tocar("dano", 0.08)
+
+
+func ferida_flor() -> void:
+	if modelo != null and is_instance_valid(modelo) and modelo.ap.current_animation in [modelo._base, ""]:
+		modelo.tocar("dano_flor", 0.08)
+
+
+func fase2() -> void:
+	if modelo != null and is_instance_valid(modelo):
+		modelo.entrar_fase2()
 
 
 # --- Flores -------------------------------------------------------------------------------------------
@@ -194,6 +279,18 @@ func _criar_flor(f: Dictionary) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Flor_%s" % f["dados"]["id"]
 	raiz.add_child(n)
+	if modelo != null and is_instance_valid(modelo):  # a flor é do modelo: aqui só o anel de vulnerável no chão
+		var p: Vector2 = chefe.pos_flor(int(f["indice"]))
+		n.position = _em3d(p)
+		var anel0 := TorusMesh.new()
+		anel0.inner_radius = 0.32
+		anel0.outer_radius = 0.42
+		var c0 := _cor(f)
+		var aura0 := _peca(anel0, _mat_transp(Color(c0.r, c0.g, c0.b, 0.85)), Vector3(0, 0.03, 0))
+		aura0.name = "aura"
+		aura0.visible = false
+		n.add_child(aura0)
+		return n
 	var base := _em3d(chefe.dama.pos, 0.6)
 	var topo := _em3d(chefe.pos_flor(int(f["indice"])), 2.3 if estilo != "C" else 1.8)
 	n.position = topo
@@ -268,7 +365,18 @@ func _criar_flor(f: Dictionary) -> Node3D:
 
 
 func _aplicar_flor(f: Dictionary, no: Node3D, estado: String, vuln: bool) -> void:
-	var cab: Node3D = no.get_node("cabeca")
+	var cab: Node3D = no.get_node_or_null("cabeca")
+	if cab == null:  # modelo do Blender: abre ou fecha a flor dele
+		var cor_id := str(f["dados"]["id"])
+		if modelo != null and is_instance_valid(modelo):
+			match estado:
+				"aberta":
+					modelo.abrir_flor(cor_id)
+				"fechada":
+					modelo.fechar_flor(cor_id, false)
+				"murcha":
+					modelo.fechar_flor(cor_id, true)
+		return
 	var cor := _cor(f)
 	var nucleo := no.find_child("nucleo", true, false)
 	if nucleo:
@@ -405,9 +513,11 @@ func _criar_prisao(t: Combatant, preso: Combatant) -> void:
 	nos[t] = {"no": n, "estado": "preso"}
 
 
-func habilidade(_id: String) -> void:
+# Devolve os segundos até o golpe do clipe da flor (0 sem o modelo do Blender).
+func habilidade(id: String) -> float:
 	room.fx.shake_time = 0.3
 	room.fx.shake_px = 4.0
+	return _golpe(_cor_da_habilidade(id))
 
 
 # Área de Miasma ou Chuva: um disco que aparece e some no chão.
