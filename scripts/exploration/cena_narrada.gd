@@ -11,6 +11,7 @@ extends CanvasLayer
 #   dialogo  {"falas": [{"quem": id, "texto": "..."}, ...]}               nome em dourado + fala; clique avança
 #   esperar  {"tempo": s}
 #   marca    {"id": nome}
+# Qualquer passo com "sem_modelo": true só toca quando a cena não foi mostrada em imagem (ver tocar()).
 #
 #   await CenaNarrada.tocar(sala, "dama_transformacao")
 
@@ -45,8 +46,12 @@ static func carregar(cena_id: String) -> Array:
 	return d.get("passos", []) if d is Dictionary else []
 
 
-static func tocar(sala: Node, cena_id: String) -> void:
+# `com_imagem`: a cena já foi mostrada em imagem (ex.: a morte da Dama com o modelo do Blender); os passos marcados
+# "sem_modelo": true (a narração do que se vê) ficam de fora.
+static func tocar(sala: Node, cena_id: String, com_imagem := false) -> void:
 	var lista := carregar(cena_id)
+	if com_imagem:
+		lista = lista.filter(func(p: Dictionary) -> bool: return not p.get("sem_modelo", false))
 	if lista.is_empty() or pular:
 		return
 	var c := CenaNarrada.new()

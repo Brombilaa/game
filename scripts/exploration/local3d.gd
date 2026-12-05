@@ -387,6 +387,9 @@ func _process(delta: float) -> void:
 		chefe_dama.visual.sync()
 		if chefe_dama.visual.raiz != null and is_instance_valid(chefe_dama.visual.raiz):
 			chefe_dama.visual.raiz.visible = not transformacao_pendente  # flores e pendurados também esperam a cena
+		var mod: DamaModelo3D = chefe_dama.visual.modelo
+		if mod != null and is_instance_valid(mod):
+			mod.visible = not transformacao_pendente or mod.em_cena  # a cena da transformação mostra o modelo antes
 	if mode == Mode.EXPLORATION and indo_para == "" and not _dialogo_aberto():
 		_zonas()
 		_portas()
@@ -541,7 +544,15 @@ func _on_combat_ended(result: TurnManager.Result) -> void:
 		Missao1.marcar("dama_morreu")
 		if not CenaNarrada.pular:
 			await get_tree().create_timer(1.2).timeout  # o último golpe termina antes de a cena começar
-		await CenaNarrada.tocar(self, morte)
+		var mod := _dama_modelo()
+		if mod != null and not CenaMorteDama.pular:  # a morte em imagem (modelo do Blender); a narração fica só no que não é imagem
+			var cena := CenaMorteDama.new()
+			add_child(cena)
+			await cena.tocar(self, mod)
+			cena.queue_free()
+			await CenaNarrada.tocar(self, morte, true)
+		else:
+			await CenaNarrada.tocar(self, morte)
 
 
 # Grupo vencido: todos os inimigos dele em cena caíram e nenhum espera num trecho escondido.
@@ -605,9 +616,9 @@ func _depois_do_dano(target: Combatant) -> void:
 	_log(str(chefe["texto"]))
 	# Transformação (Léo, 26/11; roteiro 5b): em combate, a Dama e as flores ficam escondidas até a cena visual, que toca
 	# quando o turno de quem acertou acaba (como a cena do Fernando). Sem janela (testes) tudo surge na hora.
+	transformacao_corpo = target  # o corpo some quando o modelo da Dama (que já o contém) aparece
 	if mode == Mode.COMBAT and not CenaTransformacao.pular:
 		transformacao_pendente = true
-		transformacao_corpo = target
 		if turns != null and turns.current != null and party.has(turns.current):
 			turns.end_turn.call_deferred()  # o resto do turno do grupo se perde: a cena começa já
 		queue_redraw()
@@ -694,9 +705,27 @@ func _draw_hud(font: Font) -> void:
 		super(font)
 
 
+func _dama_modelo() -> DamaModelo3D:
+	if chefe_dama == null:
+		return null
+	var m: DamaModelo3D = chefe_dama.visual.modelo
+	return m if m != null and is_instance_valid(m) else null
+
+
+# A Dama com o modelo do Blender (DamaModelo3D, do DamaVisual): a folha 2D dela não é desenhada.
+func _model3d(pasta: String, pos: Vector2, anim: String, fase: float, dir: CharacterSheet.Dir) -> bool:
+	if chefe_dama != null and drawing_key == chefe_dama.dama:
+		var m: DamaModelo3D = chefe_dama.visual.modelo
+		if m != null and is_instance_valid(m):
+			return true
+	return super(pasta, pos, anim, fase, dir)
+
+
 # Flores e tentáculos da Dama: o objeto 3D é do DamaVisual; aqui só a barra de vida de quem dá para ferir agora.
 func _draw_unit(u: Combatant) -> void:
 	if not u.objeto:
+		if u == transformacao_corpo and _dama_modelo() != null and (_dama_modelo().visible or not u.is_alive()):
+			return  # o corpo de Roberto já é parte do modelo da Dama
 		super(u)
 		return
 	if mode == Mode.COMBAT and u.is_alive() and not u.protegido:

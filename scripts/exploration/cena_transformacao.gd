@@ -153,6 +153,7 @@ func _congelar_combate() -> void:
 
 
 func _process(delta: float) -> void:
+	_relogio += delta
 	if room == null:
 		return
 	var cam: Camera2D = room.camera
@@ -285,6 +286,10 @@ func _nova_vinha(pontos: Array[Vector3], rb: float, rp: float) -> Tentaculo3D:
 
 
 func tocar() -> void:
+	var mod: DamaModelo3D = room._dama_modelo()
+	if mod != null:
+		await _tocar_modelo(mod)
+		return
 	cinema = Cinema.new()
 	room.add_child(cinema)
 	_origem = _p3(corpo.pos)
@@ -413,6 +418,10 @@ func _retomar() -> void:
 		e.queue_free()
 	central.queue_free()
 	flor_central.queue_free()
+	await _voltar_ao_combate()
+
+
+func _voltar_ao_combate() -> void:
 	await cinema.sair(0.8)
 	cinema.queue_free()
 	var cam: Camera2D = room.camera
@@ -429,3 +438,97 @@ func _retomar() -> void:
 	room.turns._advance()  # segue a ordem normal, agora com a Dama
 	terminou.emit()
 	queue_free()
+
+
+# --- Com o modelo do Blender (05/12/2026) ---------------------------------------------------------------
+# O clipe "transformacao" (8 s, aprovado pelo Léo em 03/12) faz tudo no corpo: espasmos, a vinha central rompendo, a
+# flor de dentes abrindo e gritando, as sete vinhas e a virada para o grupo. A cena só conduz a câmera (A, B ou C),
+# o tremor, o sangue e o som nos tempos do clipe. Tempos medidos nos quadros do clipe; provisórios do Claude.
+const BATIDAS := {"ruptura": 2.0, "flor": 3.3, "grito": 3.8, "vinhas": 4.6, "vira": 6.6, "grito2": 7.0}
+
+
+func _tocar_modelo(mod: DamaModelo3D) -> void:
+	cinema = Cinema.new()
+	room.add_child(cinema)
+	_origem = mod.global_position
+	var o := _origem
+	mod.em_cena = true
+	mod.tocar("transformacao", 0.0)
+	mod.ap.seek(0.0, true)
+	mod.ap.pause()
+	match estilo:
+		"A":
+			_cam_alvo = _iso3(o + Vector3(0, 0.8, 0))
+			_zoom_alvo = _zoom_base + 0.9
+		"B":
+			_cam_alvo = _iso3(o + Vector3(0, 0.5, 0))
+			_zoom_alvo = _zoom_base + 0.8
+		_:
+			_cam_alvo = _iso3(o + Vector3(0, 0.8, 0))
+			_zoom_alvo = maxf(_zoom_base - 0.15, 0.9)
+	await cinema.entrar(0.9)
+	if estilo == "C":
+		_poca(o - Vector3(0, ALTAR_POCA, 0))
+		await _sangue_corre(2.0)
+	mod.ap.play()  # 1. espasmos
+	_relogio = 0.0
+	var t0 := 0.0
+	for i in 3:
+		_tremer(4.0 + 2.0 * i, 0.3)
+		_sangue(_iso3(o + Vector3(0, 0.5, 0)), 8)
+		await _esperar(0.55)
+	await _ate(t0, BATIDAS["ruptura"])  # 2. a vinha central rompe
+	_tremer(11.0, 0.7, 0.3)
+	_sangue(_iso3(mod.osso("central_04")), 40, 1.4)
+	if estilo == "B":
+		_seguir_osso(mod, "flor_central_2", 1.6)
+	await _ate(t0, BATIDAS["flor"])  # 3. a flor de dentes abre e grita
+	if estilo == "A":
+		_cam_alvo = _iso3(mod.osso("flor_central_2"))
+		_zoom_alvo = _zoom_base + 0.7
+	await _ate(t0, BATIDAS["grito"])
+	room.audio.on_boss_appeared()
+	_tremer(10.0, 0.9, 0.3)
+	await _ate(t0, BATIDAS["vinhas"])  # 4. as sete vinhas estouram do peito
+	_cam_alvo = _iso3(o + Vector3(0, 1.8, 0))
+	_zoom_alvo = _zoom_base + (0.3 if estilo != "C" else 0.15)
+	for k in 7:
+		_tremer(6.0, 0.25)
+		_sangue(_iso3(mod.osso("peito")), 12)
+		await _esperar(0.2)
+	await _ate(t0, BATIDAS["vira"])  # 5. a flor central vira para o grupo e grita de novo
+	_cam_alvo = _iso3(mod.osso("flor_central_2"))
+	_zoom_alvo = _zoom_base + 0.45
+	await _ate(t0, BATIDAS["grito2"])
+	_tremer(13.0, 1.0, 0.35)
+	_sangue(_iso3(mod.osso("flor_central_2")), 30, 1.2)
+	await _ate(t0, mod.duracao("transformacao") + 0.4)
+	# 6. O combate volta com a Dama no lugar.
+	mod.em_cena = false
+	room.transformacao_pendente = false
+	_cam_alvo = _iso3(o + Vector3(0, 1.2, 0))
+	_zoom_alvo = _zoom_base
+	encerrada = true
+	for e in vinhas_extras:
+		e.queue_free()
+	await _voltar_ao_combate()
+
+
+const ALTAR_POCA := 0.0  # a poça fica no tampo do altar, embaixo do corpo
+
+
+var _relogio := 0.0  # segundos desde o início do clipe, pelo delta do jogo
+
+
+func _ate(t0: float, t: float) -> void:
+	while _relogio - t0 < t:
+		await get_tree().process_frame
+
+
+# B: a câmera sobe junto com a flor central por `s` segundos.
+func _seguir_osso(mod: DamaModelo3D, osso: String, s: float) -> void:
+	var t := 0.0
+	while t < s and is_instance_valid(mod):
+		_cam_alvo = _iso3(mod.osso(osso))
+		await get_tree().process_frame
+		t += get_process_delta_time()
