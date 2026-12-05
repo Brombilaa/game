@@ -139,15 +139,15 @@
 			"falas": [
 				{
 					"quem": "fernando",
-					"texto": "Pátio limpo. Antes de descer, vasculhem tudo por aqui."
-				},
-				{
-					"quem": "nikolai",
-					"texto": "Celeiro, poço, cada canto. Lá embaixo não haverá volta."
+					"texto": "Pátio limpo. Ninguém desce sem olhar cada canto da fazenda."
 				},
 				{
 					"quem": "miguel",
-					"texto": "Cheiro de feno e de coisa podre. Meu nariz acabou de pedir demissão."
+					"texto": "Cada canto, sempre eu no feno. Quero adicional de risco, de hora extra, noturno..."
+				},
+				{
+					"quem": "nikolai",
+					"texto": "...e de insalubridade. Esse eu assino."
 				}
 			]
 		},
