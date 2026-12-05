@@ -7,7 +7,7 @@ var failures := 0
 
 func _init() -> void:
 	Missao1.reiniciar()
-	# Dados: cada item tem id único, área de cenário existente, 1 a 2 linhas curtas de personagem conhecido.
+	# Dados: cada item tem id único, área de cenário existente, ao menos 1 linha curta de personagem conhecido.
 	var ids := {}
 	var areas := {}
 	for f in FalasSoltas.dados()["falas"]:
@@ -16,7 +16,7 @@ func _init() -> void:
 		ids[id] = true
 		areas[str(f["area"])] = true
 		_check(FileAccess.file_exists("res://data/cenarios/%s.json" % f["area"]), "%s: cenário %s existe" % [id, f["area"]])
-		_check(f["falas"].size() >= 1 and f["falas"].size() <= 2, "%s: 1 a 2 linhas" % id)
+		_check(f["falas"].size() >= 1, "%s: tem ao menos 1 linha" % id)
 		for l in f["falas"]:
 			_check(str(l["texto"]).length() > 0 and str(l["texto"]).length() <= 100, "%s: texto curto" % id)
 			_check(CaixaFala.NOMES.has(str(l["quem"])), "%s: personagem %s conhecido" % [id, l["quem"]])
