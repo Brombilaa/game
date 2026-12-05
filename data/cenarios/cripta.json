@@ -7270,7 +7270,9 @@
    "trecho": 4,
    "marca": "cripta_trecho4",
    "provisorio": true,
-   "cena": "cripta_ghular"
+   "cena": "cripta_ghular",
+   "autosave": true,
+   "chegada_save": "salao"
   },
   {
    "id": "trecho4_1",
@@ -7287,7 +7289,9 @@
    "trecho": 4,
    "marca": "cripta_trecho4",
    "provisorio": true,
-   "cena": "cripta_ghular"
+   "cena": "cripta_ghular",
+   "autosave": true,
+   "chegada_save": "salao"
   },
   {
    "id": "trecho4_2",
@@ -7304,7 +7308,9 @@
    "trecho": 4,
    "marca": "cripta_trecho4",
    "provisorio": true,
-   "cena": "cripta_ghular"
+   "cena": "cripta_ghular",
+   "autosave": true,
+   "chegada_save": "salao"
   }
  ],
  "inimigos": [
@@ -10925,5 +10931,21 @@
    "marca": "cripta_vencida",
    "requer": "dama_surgiu"
   }
+ },
+ "chegadas": {
+  "salao": [
+   [
+    1400.0,
+    1700.0
+   ],
+   [
+    1340.0,
+    1750.0
+   ],
+   [
+    1460.0,
+    1750.0
+   ]
+  ]
  }
 }

@@ -466,7 +466,11 @@ def cripta(d, p, ret):
                  "estados": {"trecho%d" % n: True}, "trecho": n, "marca": "cripta_trecho%d" % n, "provisorio": True}
             if n == 4:  # o salão abre com o discurso do Ghular (data/cenas/cripta_ghular.json) antes de os cultistas e a luta
                 z["cena"] = "cripta_ghular"
+                z["autosave"] = True  # Léo, 04/12: entrar no salão salva antes do discurso; o save volta ao pé da rampa
+                z["chegada_save"] = "salao"
             d["zonas"].append(z)
+    # Chegada do save do salão: pé da rampa que sobe ao salão (chão livre no mapa de colisão), fora do alcance dos cultistas.
+    d["chegadas"] = {"salao": [p(x0 + 1400.0 / U, z0 + 1700.0 / U), p(x0 + 1340.0 / U, z0 + 1750.0 / U), p(x0 + 1460.0 / U, z0 + 1750.0 / U)]}
     # Minimapa: só o que já foi revelado conta como visto.
     d["trechos"] = {
         "1": [_ret4(ret, r) for r in [[-6.8, 50.2, 12.6, 56.4], [7.6, 42.0, 12.8, 56.4]]],
